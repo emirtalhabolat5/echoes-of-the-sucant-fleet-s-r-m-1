@@ -1,0 +1,1720 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Echoes of Sucant</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* One deliberate world: night ink around a castaway's paper notebook. Full-screen canvas, HUD on the edges. */
+:root{
+  color-scheme:dark;
+  --ink:#141b33; --ink-soft:rgba(20,27,51,.84); --paper:#f3e7c9; --paper-2:#e8d7ac; --pen:#27304f; --pen-soft:#59607a;
+  --coral:#e8755a; --honey:#f2b84b; --moss:#6e9f6a; --sea:#3f8f9b; --bad:#a93226; --good:#3d6b37; --light:#fdf6e3;
+  --display:'Alegreya SC',Georgia,serif; --body:'Alegreya Sans',system-ui,sans-serif;
+  --l:max(16px,env(safe-area-inset-left,0px)); --r:max(16px,env(safe-area-inset-right,0px));
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--ink);color:var(--light);font:15px/1.35 var(--body)}
+[hidden]{display:none!important}
+#game{position:relative;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:700 14px/1 var(--body);color:var(--pen);background:var(--paper);border:0;border-bottom:3px solid #bda873;border-radius:7px;padding:9px 12px;cursor:pointer}
+button:hover{background:var(--light)}
+button:active{transform:translateY(1px);border-bottom-width:2px}
+button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--coral);border-bottom-color:#9d4531;color:#1d1205}
+button.on{background:var(--honey);border-bottom-color:#a77820}
+
+#status{position:absolute;top:10px;left:var(--l);width:236px;background:var(--ink-soft);border-radius:10px;padding:9px 11px 10px;pointer-events:none}
+#clock{font:700 17px/1.2 var(--display);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#sky{font-size:13px;color:#c9d2ea;margin-bottom:6px;font-variant-numeric:tabular-nums}
+#bars{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
+.bar{font-size:11.5px;min-width:0}
+.bar span{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.bar i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+.bar b{display:block;height:100%;background:var(--c)}
+.bar.low span{color:#ff9c86;font-weight:700}
+#load{font-size:12px;margin-top:6px;color:#c9d2ea;font-variant-numeric:tabular-nums}
+#load.over{color:#ff9c86}
+
+#menuBar{position:absolute;top:10px;right:var(--r);display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 290px)}
+#goal{position:absolute;top:62px;right:var(--r);width:min(330px,calc(100% - 290px));background:var(--ink-soft);border-radius:9px;padding:8px 11px}
+#goal small{display:block;color:var(--honey);font-weight:700;font-size:11px;letter-spacing:.08em}
+#work{margin-top:6px;font-size:13px}
+#work i,.q i{display:block;height:4px;background:rgba(127,127,127,.3);border-radius:2px;margin-top:3px;overflow:hidden}
+#work b,.q b{display:block;height:100%;width:0;background:var(--honey)}
+
+#bottom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(520px,calc(100% - 32px));display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;z-index:2}
+#toasts{display:flex;flex-direction:column;align-items:center;gap:5px}
+.toast{background:var(--paper);color:var(--pen);border-radius:8px;padding:7px 12px;font-weight:500;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#prompt{background:var(--ink);border:2px solid var(--honey);border-radius:999px;padding:7px 15px;font-weight:700;text-align:center}
+#prompt kbd{font:700 12px var(--body);background:var(--honey);color:var(--ink);border-radius:4px;padding:1px 6px;margin-right:7px}
+#placing{pointer-events:auto;background:var(--ink-soft);border-radius:10px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+#banner{position:absolute;inset:30% 0 auto;text-align:center;font:700 clamp(34px,8vw,64px)/1 var(--display);color:var(--light);text-shadow:0 3px 18px rgba(0,0,0,.75);pointer-events:none}
+
+#touch{position:absolute;inset:auto 0 0 0;height:0}
+#stick{position:absolute;left:var(--l);bottom:18px;width:118px;height:118px;border-radius:50%;background:rgba(20,27,51,.5);border:2px solid rgba(253,246,227,.5);touch-action:none}
+#knob{position:absolute;left:36px;top:36px;width:42px;height:42px;border-radius:50%;background:var(--paper)}
+#pads{position:absolute;right:var(--r);bottom:18px;display:grid;grid-template-columns:repeat(2,70px);gap:8px;z-index:3}
+#pads button{height:48px;padding:2px;font-size:12.5px;touch-action:none}
+#pads [data-pad=act]{grid-column:1/-1;height:62px;font-size:16px}
+body.touch #bottom{bottom:206px}
+
+#panel{position:absolute;top:62px;right:var(--r);bottom:14px;width:min(370px,calc(100% - 32px));background:var(--paper);color:var(--pen);border-radius:12px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:4}
+#tabs{display:flex;gap:4px;padding:8px 8px 0;border-bottom:2px solid var(--paper-2);flex-wrap:wrap}
+#tabs button{background:transparent;border-bottom:3px solid transparent;border-radius:0;padding:8px 7px}
+#tabs button.on{border-bottom-color:var(--coral)}
+#tabs .x{margin-left:auto}
+#pbody{overflow:auto;padding:10px 14px 16px;flex:1;min-height:0;touch-action:pan-y}
+.row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--paper-2)}
+.row>div:first-child{flex:1;min-width:0}
+.row strong{font-size:15.5px}
+.row p{margin:2px 0 0;font-size:13px;color:var(--pen-soft)}
+.acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.acts button{background:var(--paper-2);padding:8px 10px;font-size:13px}
+.need{font-size:13px;margin-top:3px;font-variant-numeric:tabular-nums}
+.need span{margin-right:9px;color:var(--good);font-weight:700}
+.need span.no{color:var(--bad)}
+h3{font:700 17px var(--display);margin:14px 0 4px}
+.check{padding:4px 0;font-weight:500}
+.check.ok{color:var(--good)}
+.badge{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:700;background:var(--paper-2)}
+.badge.valid{background:var(--moss);color:#0f1c0d}
+.badge.partial{background:var(--honey);color:#2d1d00}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:4px 0;border-bottom:1px solid var(--paper-2)}
+td+td{text-align:right}
+.entry{padding:9px 0;border-bottom:1px solid var(--paper-2);font-size:15.5px}
+.entry small{display:block;font:700 12px var(--display);color:var(--coral)}
+
+.screen{position:absolute;inset:0;z-index:6;display:flex;overflow:auto;background:rgba(14,20,44,.68);padding:18px var(--r) 18px var(--l)}
+.card{margin:auto;width:min(460px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
+.card h1{font:700 clamp(32px,8vw,52px)/1.02 var(--display);margin:0;text-wrap:balance;text-shadow:0 3px 16px rgba(0,0,0,.6)}
+.card h2{font:700 30px var(--display);margin:0}
+.card p{margin:0}
+.card .story{font-size:19px;line-height:1.5}
+.card .fine{font-size:13px;color:#c9d2ea}
+.card ul{list-style:none;margin:0;padding:12px;text-align:left;background:var(--ink-soft);border-radius:10px;font-size:14px;display:grid;gap:6px}
+.langs{display:flex;gap:7px;justify-content:center}
+.stack{display:flex;flex-direction:column;gap:9px;width:min(280px,100%);margin:0 auto}
+.stack button{padding:13px}
+
+@media (max-width:640px){
+  #status{width:178px;padding:7px 9px}
+  #bars{gap:3px 7px}
+  .bar{font-size:10.5px}
+  #clock{font-size:14.5px}#sky,#load{font-size:11px}
+  #menuBar{flex-direction:column;align-items:stretch;max-width:120px;gap:5px}
+  #menuBar button{padding:8px;font-size:12.5px}
+  #goal{top:auto;bottom:auto;right:auto;left:var(--l);top:164px;width:min(250px,calc(100% - 150px));font-size:13px}
+  #panel{left:10px;right:10px;width:auto;top:22%;bottom:10px}
+}
+@media (max-height:500px){
+  #goal{display:none}
+  #panel{top:8px;bottom:8px}
+  #pads{grid-template-columns:repeat(4,62px)}
+  #pads [data-pad=act]{grid-column:span 2;height:48px}
+  body.touch #bottom{bottom:132px}
+}
+</style>
+<div id="game">
+  <canvas id="view" aria-label="Echoes of the Sucant Fleet"></canvas>
+  <div id="hud" hidden>
+    <div id="status"><div id="clock"></div><div id="sky"></div><div id="bars"></div><div id="load"></div></div>
+    <div id="menuBar"></div>
+    <div id="goal"><small id="goalLabel"></small><span id="goalText"></span><div id="work" hidden><span id="workText"></span><i><b id="workBar"></b></i></div></div>
+    <div id="bottom"><div id="toasts" role="status"></div><div id="prompt" hidden></div><div id="placing" hidden></div></div>
+    <div id="touch" hidden><div id="stick"><div id="knob"></div></div><div id="pads"></div></div>
+    <div id="banner" hidden></div>
+    <div id="panel" hidden><div id="tabs"></div><div id="pbody"></div></div>
+  </div>
+  <div class="screen" id="screen"><div class="card" id="card"></div></div>
+</div>
+<script>
+/* Localization table. Column order: tr, en, fr, es (same as the design CSV). */
+const LANGS = ['tr', 'en', 'fr', 'es'];
+const STR = {
+"ui.sub":["Köz Adası'nda hayatta kal","Survive on Ember Isle","Survis sur l'île des Braises","Sobrevive en la Isla de las Brasas"],
+"ui.build":["Erken sürüm: ilk iki gün eksiksiz; 3. günden sonra açık uçlu hayatta kalma.","Early build: the first two days are complete; open-ended survival from day 3.","Version précoce : les deux premiers jours sont complets ; survie libre dès le jour 3.","Versión temprana: los dos primeros días están completos; supervivencia libre desde el día 3."],
+"ui.new":["Yeni oyun","New game","Nouvelle partie","Nueva partida"],
+"ui.continue":["Devam Et","Continue","Continuer","Continuar"],
+"ui.resume":["Oyuna dön","Resume","Reprendre","Reanudar"],
+"ui.menu":["Menü","Menu","Menu","Menú"],
+"ui.paused":["Duraklatıldı","Paused","En pause","En pausa"],
+"ui.language":["Dil","Language","Langue","Idioma"],
+"ui.soundOn":["Ses: açık","Sound: on","Son : activé","Sonido: activado"],
+"ui.soundOff":["Ses: kapalı","Sound: off","Son : coupé","Sonido: apagado"],
+"ui.help":["Kontroller","Controls","Commandes","Controles"],
+"ui.bag":["Çanta","Bag","Sac","Mochila"],
+"ui.craft":["Üretim","Craft","Fabrication","Fabricar"],
+"ui.shelter":["Barınak","Shelter","Abri","Refugio"],
+"ui.journal":["Defter","Journal","Carnet","Diario"],
+"ui.rest":["Dinlen","Rest","Repos","Descansar"],
+"ui.wake":["Kalk","Get up","Se lever","Levantarse"],
+"ui.act":["Etkileş","Interact","Agir","Actuar"],
+"ui.attack":["Saldır","Attack","Attaquer","Atacar"],
+"ui.crouch":["Çömel","Crouch","S'accroupir","Agacharse"],
+"ui.run":["Koş","Run","Courir","Correr"],
+"ui.close":["Kapat","Close","Fermer","Cerrar"],
+"ui.day":["{n}. gün","Day {n}","Jour {n}","Día {n}"],
+"ui.weight":["Yük: {a} / {b} kg","Load: {a} / {b} kg","Charge : {a} / {b} kg","Carga: {a} / {b} kg"],
+"ui.eat":["Ye","Eat","Manger","Comer"],
+"ui.drink":["İç","Drink","Boire","Beber"],
+"ui.use":["Kullan","Use","Utiliser","Usar"],
+"ui.equip":["Kuşan","Equip","Équiper","Equipar"],
+"ui.equipped":["Elde","In hand","En main","En mano"],
+"ui.drop":["Bırak","Discard","Jeter","Tirar"],
+"ui.make":["Üret","Make","Créer","Crear"],
+"ui.queue":["Sırada","Queued","En file","En cola"],
+"ui.cancel":["Vazgeç","Cancel","Annuler","Cancelar"],
+"ui.stand":["Üretim yalnızca dururken ilerler.","Crafting advances only while you stand still.","La fabrication n'avance qu'à l'arrêt.","La fabricación solo avanza si estás quieto."],
+"ui.needFire":["Yanan ateş yanında ol","Stand by a lit fire","Reste près d'un feu allumé","Quédate junto a un fuego encendido"],
+"ui.needSun":["Açık havada gündüz veya ateş yanında","Clear daylight or beside a fire","Plein jour dégagé ou près d'un feu","De día despejado o junto al fuego"],
+"ui.needDirty":["Matarada kirli su ve yanan ateş gerekir","Needs dirty water in the flask and a lit fire","Il faut de l'eau sale dans la gourde et un feu","Necesitas agua sucia en la cantimplora y fuego"],
+"ui.start":["Gözlerini aç","Open your eyes","Ouvre les yeux","Abre los ojos"],
+"ui.next":["Devam","Next","Suite","Seguir"],
+"ui.newWarn":["Kayıtlı oyun silinecek.","Your saved game will be erased.","La partie sauvegardée sera effacée.","Se borrará la partida guardada."],
+"ui.yes":["Sil ve başla","Erase and start","Effacer et commencer","Borrar y empezar"],
+"ui.nothing":["Çanta boş.","The bag is empty.","Le sac est vide.","La mochila está vacía."],
+
+"phase.dawn":["Şafak","Dawn","Aube","Amanecer"],
+"phase.day":["Gündüz","Day","Journée","Día"],
+"phase.evening":["Akşamüstü","Evening","Soir","Atardecer"],
+"phase.night":["Gece","Night","Nuit","Noche"],
+"wx.clear":["Açık","Clear","Dégagé","Despejado"],
+"wx.cloudy":["Bulutlu","Cloudy","Nuageux","Nublado"],
+"wx.rain":["Yağmur","Rain","Pluie","Lluvia"],
+"wx.fog":["Sis","Fog","Brouillard","Niebla"],
+"wx.storm":["Fırtına","Storm","Tempête","Tormenta"],
+"v.hp":["Can","Health","Santé","Salud"],
+"v.food":["Tokluk","Food","Satiété","Saciedad"],
+"v.water":["Su","Water","Eau","Agua"],
+"v.energy":["Enerji","Energy","Énergie","Energía"],
+"v.heat":["Isı","Warmth","Chaleur","Calor"],
+"v.stress":["Stres","Stress","Stress","Estrés"],
+"v.stamina":["Güç","Stamina","Endurance","Aguante"],
+"v.bleeding":["Kanama","Bleeding","Saignement","Sangrado"],
+"v.poison":["Zehirlenme","Poisoned","Intoxication","Intoxicación"],
+
+"item.branch":["Dal","Branch","Branche","Rama"],
+"item.leaf":["Geniş yaprak","Broad leaf","Grande feuille","Hoja ancha"],
+"item.fiber":["Bitki lifi","Plant fiber","Fibre végétale","Fibra vegetal"],
+"item.stone":["Taş","Stone","Pierre","Piedra"],
+"item.log":["Palmiye kütüğü","Palm log","Rondin de palmier","Tronco de palma"],
+"item.resin":["Reçine","Resin","Résine","Resina"],
+"item.flint":["Çakmaktaşı","Flint","Silex","Pedernal"],
+"item.scrap":["Gemi hurdası","Ship scrap","Ferraille","Chatarra naval"],
+"item.coconut":["Hindistan cevizi","Coconut","Noix de coco","Coco"],
+"item.berry":["Yabani meyve","Wild berries","Baies sauvages","Bayas silvestres"],
+"item.rope":["Halat","Rope","Corde","Cuerda"],
+"item.dryfiber":["Kuru lif","Dry fiber","Fibre sèche","Fibra seca"],
+"item.bandage":["Sargı","Bandage","Bandage","Venda"],
+"item.knife":["Taş bıçak","Stone knife","Couteau de pierre","Cuchillo de piedra"],
+"item.axe":["Taş balta","Stone axe","Hache de pierre","Hacha de piedra"],
+"item.pickaxe":["Taş kazma","Stone pickaxe","Pioche de pierre","Pico de piedra"],
+"item.stick":["Sivri sopa","Sharpened stick","Bâton taillé","Palo afilado"],
+"item.spear":["Taş mızrak","Stone spear","Lance de pierre","Lanza de piedra"],
+"item.machete":["Hurda pala","Scrap machete","Machette de ferraille","Machete de chatarra"],
+"item.torch":["Meşale","Torch","Torche","Antorcha"],
+"item.cape":["Yaprak pelerin","Leaf cape","Cape de feuilles","Capa de hojas"],
+"item.campfire":["Kamp ateşi","Campfire","Feu de camp","Hoguera"],
+"item.boil":["Su kaynat","Boil water","Bouillir l'eau","Hervir agua"],
+"item.flask_empty":["Boş matara","Empty flask","Gourde vide","Cantimplora vacía"],
+"item.flask_dirty":["Matara: kirli su","Flask: dirty water","Gourde : eau sale","Cantimplora: agua sucia"],
+"item.flask_clean":["Matara: arıtılmış su","Flask: clean water","Gourde : eau potable","Cantimplora: agua limpia"],
+"item.vest":["Yırtık can yeleği","Torn life vest","Gilet déchiré","Chaleco roto"],
+"item.tag":["Künye","Dog tag","Plaque d'identité","Placa de identificación"],
+"item.notebook":["Islak not defteri","Wet notebook","Carnet mouillé","Cuaderno mojado"],
+
+"desc.branch":["Her yapının iskeleti.","The skeleton of every structure.","L'ossature de toute construction.","El esqueleto de toda construcción."],
+"desc.leaf":["Çatı, duvar örtüsü ve yatak.","Roofing, wall cover and bedding.","Toit, parois et couchage.","Techo, paredes y lecho."],
+"desc.fiber":["Halat ve kumaşın temeli.","The base of rope and cloth.","La base de la corde et du tissu.","La base de la cuerda y la tela."],
+"desc.stone":["Alet başı ve direk takviyesi.","Tool heads and post footing.","Têtes d'outils et calage des poteaux.","Cabezas de herramienta y refuerzo."],
+"desc.log":["Barınak direği. Ağırdır.","Shelter posts. Heavy.","Poteaux d'abri. Lourd.","Postes del refugio. Pesado."],
+"desc.resin":["Meşaleyi uzun süre yakar.","Keeps a torch burning.","Fait durer la torche.","Mantiene encendida la antorcha."],
+"desc.flint":["Keskin mızrak ucu.","A keen spear point.","Une pointe de lance acérée.","Una punta de lanza afilada."],
+"desc.scrap":["Meridyen'den kalan metal.","Metal left from the Meridian.","Métal venu du Méridien.","Metal del Meridiano."],
+"desc.coconut":["Tokluk +12, su +18. Günde 4'ten fazlası mideyi bozar.","Food +12, water +18. More than 4 a day upsets the stomach.","Satiété +12, eau +18. Plus de 4 par jour dérange l'estomac.","Saciedad +12, agua +18. Más de 4 al día sienta mal."],
+"desc.berry":["Tokluk +5, su +3.","Food +5, water +3.","Satiété +5, eau +3.","Saciedad +5, agua +3."],
+"desc.rope":["3 liften örülür.","Twisted from 3 fibers.","Tressée avec 3 fibres.","Trenzada con 3 fibras."],
+"desc.dryfiber":["Ateş tutuşturur.","Catches a spark.","Allume le feu.","Prende el fuego."],
+"desc.bandage":["Kanamayı durdurur.","Stops bleeding.","Arrête le saignement.","Detiene el sangrado."],
+"desc.knife":["Reçine toplar; zayıf silah.","Collects resin; a weak weapon.","Récolte la résine ; arme faible.","Recoge resina; arma débil."],
+"desc.axe":["Kütük keser. Sesi uzağa gider.","Fells logs. It is loud.","Coupe les rondins. Bruyante.","Tala troncos. Hace ruido."],
+"desc.pickaxe":["Çakmaktaşı çıkarır.","Breaks out flint.","Extrait le silex.","Extrae pedernal."],
+"desc.stick":["9 delme hasarı.","9 pierce damage.","9 dégâts perforants.","9 de daño perforante."],
+"desc.spear":["18 delme hasarı, uzun menzil.","18 pierce damage, long reach.","18 dégâts perforants, longue portée.","18 de daño perforante, largo alcance."],
+"desc.machete":["24 kesme hasarı.","24 slash damage.","24 dégâts tranchants.","24 de daño cortante."],
+"desc.torch":["Işık verir; ısı zayıflığına çift hasar.","Gives light; double damage to heat weakness.","Éclaire ; dégâts doublés contre la faiblesse au feu.","Alumbra; doble daño contra la debilidad al calor."],
+"desc.cape":["+2 °C, ıslanma yarıya iner.","+2 °C, halves soaking.","+2 °C, deux fois moins mouillé.","+2 °C, te mojas la mitad."],
+"desc.campfire":["+6 °C. Barınak içine kurulursa fırtınada sönmez.","+6 °C. Built inside a shelter, it survives the storm.","+6 °C. Dans l'abri, il résiste à la tempête.","+6 °C. Dentro del refugio resiste la tormenta."],
+"desc.boil":["Kirli suyu güvenli hâle getirir.","Makes dirty water safe.","Rend l'eau sale potable.","Vuelve segura el agua sucia."],
+"desc.vest":["Hayatını bir kez kurtardı.","It saved your life once.","Il t'a sauvé la vie une fois.","Ya te salvó la vida una vez."],
+"desc.tag":["Adın hâlâ okunuyor.","Your name is still legible.","Ton nom est encore lisible.","Tu nombre aún se lee."],
+"desc.notebook":["Defter sekmesine yazarsın.","You write in the Journal tab.","Tu écris dans l'onglet Carnet.","Escribes en la pestaña Diario."],
+
+"p.gather":["Topla: {item}","Gather: {item}","Ramasser : {item}","Recoger: {item}"],
+"p.needTool":["Gerekli alet: {item}","Tool needed: {item}","Outil requis : {item}","Herramienta necesaria: {item}"],
+"p.fill":["Matarayı doldur","Fill the flask","Remplir la gourde","Llenar la cantimplora"],
+"p.fuel":["Ateşi besle: {item}","Feed the fire: {item}","Nourrir le feu : {item}","Alimentar el fuego: {item}"],
+"p.relight":["Ateşi yeniden yak","Relight the fire","Rallumer le feu","Reavivar el fuego"],
+"p.fireOk":["Ateş yanıyor","The fire is burning","Le feu brûle","El fuego arde"],
+"p.fireCold":["Sönmüş ateş: kuru lif gerekli","Cold fire: dry fiber needed","Feu éteint : fibre sèche requise","Fuego apagado: falta fibra seca"],
+"p.deposit":["Malzemeyi alana bırak","Drop materials at the site","Déposer les matériaux","Dejar materiales en la obra"],
+"p.build":["Kur: {item}","Build: {item}","Construire : {item}","Construir: {item}"],
+"p.repair":["Onar: {item}","Repair: {item}","Réparer : {item}","Reparar: {item}"],
+"p.missing":["Barınak için malzeme getir","Bring materials for the shelter","Apporte des matériaux pour l'abri","Trae materiales para el refugio"],
+"p.bag":["Çantanı geri al","Recover your bag","Récupérer ton sac","Recuperar tu mochila"],
+"p.hold":["basılı tut","hold","maintenir","mantén"],
+
+"part.posts":["Direkler","Posts","Poteaux","Postes"],
+"part.roof1":["Çatı, sol","Roof, left","Toit, gauche","Techo, izquierda"],
+"part.roof2":["Çatı, sağ","Roof, right","Toit, droite","Techo, derecha"],
+"part.wall1":["Arka duvar","Back wall","Mur du fond","Pared trasera"],
+"part.wall2":["Sol duvar","Left wall","Mur gauche","Pared izquierda"],
+"part.wall3":["Sağ duvar","Right wall","Mur droit","Pared derecha"],
+"part.bed":["Yaprak yatak","Leaf bed","Lit de feuilles","Cama de hojas"],
+
+"sh.none":["Henüz bir yer seçmedin. Gelgit hattından yüksek, düz bir zemin ara.","No site yet. Look for flat ground well above the tide line.","Aucun emplacement. Cherche un sol plat au-dessus de la marée.","Aún sin sitio. Busca terreno llano sobre la marea."],
+"sh.choose":["Yer seç","Choose a site","Choisir l'emplacement","Elegir sitio"],
+"sh.confirm":["Buraya kur","Build here","Construire ici","Construir aquí"],
+"sh.move":["Yeri iptal et","Remove site","Retirer l'emplacement","Quitar sitio"],
+"sh.valid":["Geçerli barınak","Valid shelter","Abri valide","Refugio válido"],
+"sh.partial":["Yarım barınak","Partial shelter","Abri partiel","Refugio parcial"],
+"sh.invalid":["Barınak sayılmaz","Not a shelter yet","Pas encore un abri","Aún no es un refugio"],
+"sh.height":["Gelgit hattından en az 2 m yüksek","At least 2 m above the tide line","Au moins 2 m au-dessus de la marée","Al menos 2 m sobre la marea"],
+"sh.slope":["Eğim 15° altında","Slope under 15°","Pente sous 15°","Pendiente menor de 15°"],
+"sh.posts":["6 direk","6 posts","6 poteaux","6 postes"],
+"sh.roof":["Çatı %{n}","Roof {n}%","Toit {n} %","Techo {n} %"],
+"sh.walls":["Duvar {n} / 3","Walls {n} / 3","Murs {n} / 3","Paredes {n} / 3"],
+"sh.bed":["Yaprak yatak","Leaf bed","Lit de feuilles","Cama de hojas"],
+"sh.need":["Kalan malzeme (alanda / gereken)","Materials (at site / still needed)","Matériaux (sur place / requis)","Materiales (en obra / necesarios)"],
+"sh.hp":["Dayanım %{n}","Integrity {n}%","Solidité {n} %","Integridad {n} %"],
+"place.ok":["Uygun zemin","Good ground","Sol adapté","Terreno apto"],
+"place.low":["Çok alçak: gelgit basar","Too low: the tide will flood it","Trop bas : la marée l'inondera","Demasiado bajo: la marea lo inundará"],
+"place.slope":["Zemin çok eğimli","Ground is too steep","Sol trop pentu","Terreno demasiado inclinado"],
+"place.stream":["Dereye çok yakın","Too close to the stream","Trop près du ruisseau","Demasiado cerca del arroyo"],
+"place.blocked":["Yolda ağaç, kaya veya bitki var","A tree, rock or plant is in the way","Un arbre, un rocher ou une plante gêne","Estorba un árbol, roca o planta"],
+"place.edge":["Adanın kenarına çok yakın","Too close to the edge","Trop près du bord","Demasiado cerca del borde"],
+
+"m.start":["Kumdasın. Matara boş, her yerin ağrıyor.","You are on the sand. The flask is empty and everything hurts.","Tu es sur le sable. La gourde est vide, tout te fait mal.","Estás en la arena. La cantimplora está vacía y te duele todo."],
+"hint.shelter.01":["İkinci gece fırtına gelecek. Barınak kur.","A storm comes on the second night. Build a shelter.","Une tempête arrive la deuxième nuit. Construis un abri.","La segunda noche llega una tormenta. Construye un refugio."],
+"m.hum":["Uzaktan metalik bir uğultu geliyor. Rüzgâr mı?","A metallic hum drifts from far away. The wind?","Un bourdonnement métallique au loin. Le vent ?","Un zumbido metálico a lo lejos. ¿El viento?"],
+"m.baro":["Kuşlar susmuş. Hava ağırlaşıyor: bu gece fırtına var.","The birds are silent. The air is heavy: a storm tonight.","Les oiseaux se taisent. L'air est lourd : tempête ce soir.","Los pájaros callan. El aire pesa: tormenta esta noche."],
+"m.signs":["Eğreltiliğin yönünden tuhaf bir koku geliyor.","A strange smell comes from the fern gully.","Une odeur étrange vient du ravin aux fougères.","Un olor extraño llega del barranco de los helechos."],
+"m.wind":["Rüzgâr yükseliyor. Bulutlar alçaldı.","The wind is rising. The clouds hang low.","Le vent se lève. Les nuages sont bas.","El viento arrecia. Las nubes bajan."],
+"m.storm":["Kara Fırtına başladı.","The Black Storm has begun.","La Tempête noire a commencé.","Ha comenzado la Tormenta Negra."],
+"m.storm2":["Fırtına patladı. Örtünün altına gir.","A storm breaks. Get under cover.","La tempête éclate. Mets-toi à l'abri.","Estalla la tormenta. Ponte a cubierto."],
+"m.stormEnd":["Fırtına dindi. Kıyıya yeni hurda vurmuş.","The storm is over. Fresh scrap has washed ashore.","La tempête est finie. De la ferraille s'est échouée.","La tormenta cesó. Ha llegado chatarra a la orilla."],
+"m.shadowCome":["Dışarıda bir şey soluk alıyor. Kıpırdama.","Something is breathing outside. Do not move.","Quelque chose respire dehors. Ne bouge pas.","Algo respira fuera. No te muevas."],
+"m.shadowLeave":["Gölge uzaklaşıyor.","The shadow drifts away.","L'ombre s'éloigne.","La sombra se aleja."],
+"m.shadowAttack":["Seni duydu!","It heard you!","Elle t'a entendu !","¡Te ha oído!"],
+"m.claw":["Girişte derin pençe izleri var. Burada yalnız değilsin.","Deep claw marks at the entrance. You are not alone here.","De profondes griffures à l'entrée. Tu n'es pas seul ici.","Hay zarpazos profundos en la entrada. No estás solo."],
+"m.juvenile":["Açık yapıdan içeri genç bir İz Sürücü girdi!","A young Tracker slips into your open shelter!","Un jeune Pisteur entre dans ton abri ouvert !","¡Una cría de Rastreador entra en tu refugio abierto!"],
+"m.tide":["Gelgit yükseldi, dalgalar seni kıyıya attı.","The tide rose and the waves threw you ashore.","La marée monte, les vagues te rejettent.","Subió la marea y las olas te arrojaron."],
+"m.heavy":["Yük ağır: koşamazsın.","Too heavy: you cannot run.","Trop chargé : impossible de courir.","Demasiado peso: no puedes correr."],
+"m.broke":["Kırıldı: {item}","Broke: {item}","Cassé : {item}","Roto: {item}"],
+"m.made":["Üretildi: {item}","Made: {item}","Créé : {item}","Creado: {item}"],
+"m.delivered":["Malzeme alana bırakıldı.","Materials dropped at the site.","Matériaux déposés.","Materiales depositados."],
+"m.part":["Tamamlandı: {item}","Completed: {item}","Terminé : {item}","Completado: {item}"],
+"m.valid":["Barınak tamam. Fırtınaya hazırsın.","The shelter is complete. You can face the storm.","L'abri est terminé. Tu peux affronter la tempête.","El refugio está listo. Puedes afrontar la tormenta."],
+"m.damage":["Barınağın bir parçası uçtu!","Part of your shelter was torn away!","Un morceau de l'abri s'est envolé !","¡El viento arrancó parte del refugio!"],
+"m.fireOut":["Ateş söndü.","The fire went out.","Le feu s'est éteint.","El fuego se apagó."],
+"m.noLight":["Fırtınada açıkta ateş yanmaz.","No open fire survives this storm.","Aucun feu ne prend dehors par cette tempête.","Ningún fuego prende a la intemperie."],
+"m.poison":["Miden bulanıyor.","Your stomach turns.","Tu as la nausée.","Se te revuelve el estómago."],
+"m.bleed":["Kanıyorsun. Koku iz bırakır.","You are bleeding. The scent will carry.","Tu saignes. L'odeur te trahit.","Sangras. El olor te delata."],
+"m.bandaged":["Kanama durdu.","The bleeding stopped.","Le saignement s'arrête.","Dejas de sangrar."],
+"m.blackout":["Gözlerin kararıyor. Uyumalısın.","Your sight goes black. You need sleep.","Ta vue se brouille. Il faut dormir.","Se te nubla la vista. Necesitas dormir."],
+"m.sleepNormal":["Dinleniyorsun. İlk iki gün zaman hızlanmaz.","You rest. Time cannot be sped up on the first two days.","Tu te reposes. Le temps ne s'accélère pas les deux premiers jours.","Descansas. El tiempo no se acelera los dos primeros días."],
+"m.sleepFast":["Derin uyku: zaman 6 kat hızlı.","Deep sleep: time runs 6 times faster.","Sommeil profond : le temps file 6 fois plus vite.","Sueño profundo: el tiempo va 6 veces más rápido."],
+"m.see":["Eğreltilerin arasında bir şey seni izliyor.","Something watches you from the ferns.","Quelque chose t'observe dans les fougères.","Algo te observa entre los helechos."],
+"m.fled":["Yaratık yaralı hâlde kaçtı.","The wounded creature fled.","La créature blessée s'enfuit.","La criatura herida huyó."],
+"m.dead":["İz Sürücü hareketsiz.","The Tracker lies still.","Le Pisteur ne bouge plus.","El Rastreador yace inmóvil."],
+"m.miss":["Elin titredi, ıskaladın.","Your hand shook. You missed.","Ta main tremble. Raté.","Te tembló la mano. Fallaste."],
+"m.whisper":["Biri adını mı söyledi?","Did someone say your name?","Quelqu'un a dit ton nom ?","¿Alguien ha dicho tu nombre?"],
+"m.bagDrop":["Çantan düştüğün yerde kaldı.","Your bag stayed where you fell.","Ton sac est resté là où tu es tombé.","Tu mochila quedó donde caíste."],
+
+"g.label":["Sıradaki iş","Next task","Prochaine tâche","Siguiente tarea"],
+"g.water":["Susadın: dereden su doldurup iç ya da hindistan cevizi bul.","You are thirsty: fill up at the stream or find coconuts.","Tu as soif : remplis la gourde au ruisseau ou trouve des noix de coco.","Tienes sed: llena la cantimplora en el arroyo o busca cocos."],
+"g.food":["Acıktın: hindistan cevizi veya meyve topla.","You are hungry: gather coconuts or berries.","Tu as faim : cueille des noix de coco ou des baies.","Tienes hambre: recoge cocos o bayas."],
+"g.sleep":["Yorgunsun: Dinlen düğmesiyle uyu.","You are tired: sleep with the Rest button.","Tu es fatigué : dors avec le bouton Repos.","Estás cansado: duerme con el botón Descansar."],
+"g.knife":["Taş bıçak üret: 2 taş, 1 dal, 1 lif.","Make a stone knife: 2 stones, 1 branch, 1 fiber.","Fabrique un couteau : 2 pierres, 1 branche, 1 fibre.","Haz un cuchillo: 2 piedras, 1 rama, 1 fibra."],
+"g.axe":["Taş balta üret: 2 dal, 3 taş, 1 halat (3 lif).","Make a stone axe: 2 branches, 3 stones, 1 rope (3 fibers).","Fabrique une hache : 2 branches, 3 pierres, 1 corde (3 fibres).","Haz un hacha: 2 ramas, 3 piedras, 1 cuerda (3 fibras)."],
+"g.site":["Barınak sekmesinden yüksek ve düz bir yer seç.","Pick high, flat ground in the Shelter tab.","Choisis un sol haut et plat dans l'onglet Abri.","Elige terreno alto y llano en la pestaña Refugio."],
+"g.build":["Barınağı bitir: malzeme taşı ve alanda basılı tut.","Finish the shelter: haul materials and hold at the site.","Termine l'abri : apporte les matériaux et maintiens sur place.","Termina el refugio: lleva materiales y mantén en la obra."],
+"g.fire":["Barınağın içine kamp ateşi kur (kuru lif gerekir).","Build a campfire inside the shelter (needs dry fiber).","Fais un feu dans l'abri (fibre sèche requise).","Enciende una hoguera dentro (requiere fibra seca)."],
+"g.storm":["Fırtına öncesi doy, su doldur, dinlen.","Before the storm: eat, fill the flask, rest.","Avant la tempête : mange, remplis la gourde, repose-toi.","Antes de la tormenta: come, llena la cantimplora y descansa."],
+"g.inStorm":["Barınakta kal. Sessiz ol.","Stay inside. Stay quiet.","Reste à l'abri. Silence.","Quédate dentro. En silencio."],
+"g.live":["Hayatta kal. Barınağı onar, silah yap, eğreltiliğe dikkat et.","Stay alive. Repair, arm yourself, beware the fern gully.","Survis. Répare, arme-toi, méfie-toi du ravin.","Sobrevive. Repara, ármate y cuidado con el barranco."],
+
+"pro.1":["SFS Meridyen, kıç güvertesi. Gece nöbetindesin; deniz cam gibi.","SFS Meridian, aft deck. You have the night watch; the sea is glass.","SFS Méridien, pont arrière. Tu es de quart ; la mer est d'huile.","SFS Meridiano, cubierta de popa. Estás de guardia; el mar es un espejo."],
+"pro.2":["Gökyüzü sessizce yarılıyor. Toplar ateş açıyor. Ne olduğunu kimse söyleyemiyor.","The sky splits without a sound. The guns open fire. No one can say at what.","Le ciel se fend sans un bruit. Les canons tonnent. Personne ne sait contre quoi.","El cielo se abre en silencio. Los cañones disparan. Nadie sabe contra qué."],
+"pro.3":["Gemi ortadan ikiye ayrılıyor. Soğuk su. Sonra karanlık. Sonra kum.","The ship breaks in two. Cold water. Then dark. Then sand.","Le navire se brise en deux. L'eau froide. Puis le noir. Puis le sable.","El barco se parte en dos. Agua fría. Luego oscuridad. Luego arena."],
+
+"j.d1.shore":["Kıyıdayım. Gemiden ses yok. Ada ıssız görünüyor.","I'm ashore. No sound from the ship. The island looks empty.","Je suis sur le rivage. Aucun son du navire. L'île semble déserte.","Estoy en la orilla. El barco no responde. La isla parece desierta."],
+"j.d1.plan":["Gök kızardı. Yarın akşamdan önce başımın üstünde bir çatı olmalı.","The sky has turned red. I need a roof before tomorrow night.","Le ciel rougit. Il me faut un toit avant demain soir.","El cielo se enrojece. Necesito un techo antes de mañana por la noche."],
+"j.d1.hum":["Gece metalik bir uğultu duydum. Bizimkilerden biri olabilir mi?","I heard a metallic hum tonight. Could it be one of ours?","J'ai entendu un bourdonnement métallique. Un des nôtres ?","Oí un zumbido metálico esta noche. ¿Será de los nuestros?"],
+"j.d2.baro":["Tek bir kuş yok. Basınç düşüyor. Bu gece sert geçecek.","Not a single bird. The pressure is falling. Tonight will be hard.","Pas un oiseau. La pression chute. La nuit sera rude.","Ni un pájaro. La presión cae. La noche será dura."],
+"j.d2.tracks":["Bu izleri hiçbir hayvan bırakmaz.","No animal leaves tracks like these.","Aucun animal ne laisse de telles traces.","Ningún animal deja huellas así."],
+"j.d2.spore":["Parlayan bir spor. Yaklaşınca nabız gibi atıyor. Dokunmadım.","A glowing spore. It pulses when I come close. I did not touch it.","Une spore luisante. Elle palpite quand j'approche. Je n'y ai pas touché.","Una espora brillante. Late cuando me acerco. No la he tocado."],
+"j.d2.canteen":["Bir matara, üstünde kazınmış harfler: E.A. Elif yaşıyor olabilir.","A canteen with scratched letters: E.A. Elif may be alive.","Une gourde gravée : E.A. Elif est peut-être en vie.","Una cantimplora con letras grabadas: E.A. Quizá Elif viva."],
+"j.d2.shadow":["Fırtınada bir gölge barınağı kokladı. Sessiz kaldım.","In the storm a shadow sniffed at my shelter. I kept quiet.","Dans la tempête, une ombre a flairé mon abri. Je me suis tu.","En la tormenta una sombra olfateó mi refugio. Guardé silencio."],
+"j.d3.claw":["Pençe izleri. Ada ıssız değil ve burada olan şey dünyadan değil.","Claw marks. The island is not empty, and what lives here is not from Earth.","Des griffures. L'île n'est pas déserte, et ce qui vit ici ne vient pas de la Terre.","Zarpazos. La isla no está vacía, y lo que vive aquí no es de la Tierra."],
+"j.shelter":["Barınak ayakta. İlk kez güvende hissediyorum.","The shelter stands. For the first time I feel safe.","L'abri tient debout. Pour la première fois, je me sens en sécurité.","El refugio se sostiene. Por primera vez me siento a salvo."],
+"j.tracker":["Gördüm: uzun, eklemli, metal gibi soluyor. Burun yarıkları ateşten kaçıyor.","I saw it: long, jointed, breathing like metal. Its nose slits shrink from fire.","Je l'ai vu : long, articulé, au souffle métallique. Ses fentes nasales fuient le feu.","Lo vi: largo, articulado, respira como metal. Sus fosas huyen del fuego."],
+"j.bestiary":["Ansiklopedi","Bestiary","Bestiaire","Bestiario"],
+"bestiary.tracker.name":["İz Sürücü","Tracker","Pisteur","Rastreador"],
+"bestiary.tracker.desc":["Koku izini sürer ve pusu kurar. Gün batarken eğreltilikten çıkar.","Follows scent and lies in ambush. Leaves the fern gully at dusk.","Suit les odeurs et tend des embuscades. Sort du ravin au crépuscule.","Sigue el olor y acecha. Sale del barranco al anochecer."],
+"bestiary.tracker.weak":["Zayıf nokta: burun yarıkları. Isı hasarı iki kat.","Weak spot: nose slits. Heat damage is doubled.","Point faible : fentes nasales. Dégâts de chaleur doublés.","Punto débil: fosas nasales. Daño por calor doble."],
+
+"death.title":["Hayatını kaybettin","You died","Tu es mort","Has muerto"],
+"death.cold":["Soğuk seni aldı.","The cold took you.","Le froid t'a emporté.","El frío te venció."],
+"death.hunger":["Açlıktan tükendin.","You starved.","La faim t'a terrassé.","Moriste de hambre."],
+"death.thirst":["Susuzluktan tükendin.","You died of thirst.","La soif t'a terrassé.","Moriste de sed."],
+"death.creature":["Karanlıktaki şey seni yakaladı.","The thing in the dark caught you.","La chose dans le noir t'a eu.","La cosa de la oscuridad te atrapó."],
+"death.bleed":["Kan kaybından bayılıp uyanamadın.","You bled out.","Tu t'es vidé de ton sang.","Te desangraste."],
+"death.rule":["İkinci gece barınaksız atlatılamaz.","No one survives the second night without a shelter.","Personne ne survit à la deuxième nuit sans abri.","Nadie sobrevive a la segunda noche sin refugio."],
+"death.dawn":["{n}. günün şafağına dön","Return to dawn of day {n}","Revenir à l'aube du jour {n}","Volver al amanecer del día {n}"],
+"death.wake":["Barınakta uyan","Wake at your shelter","Se réveiller à l'abri","Despertar en el refugio"],
+
+"help.1":["Yürü: W A S D veya yön tuşları","Walk: W A S D or arrow keys","Marcher : Z Q S D ou flèches","Caminar: W A S D o flechas"],
+"help.2":["Koş: Shift · Çömel: X","Run: Shift · Crouch: X","Courir : Maj · S'accroupir : X","Correr: Mayús · Agacharse: X"],
+"help.3":["Etkileş ve topla: E veya Boşluk (basılı tut)","Interact and gather: E or Space (hold)","Agir et ramasser : E ou Espace (maintenir)","Actuar y recoger: E o Espacio (mantener)"],
+"help.4":["Saldır: F · Dinlen: R · Matara iç: G","Attack: F · Rest: R · Drink flask: G","Attaquer : F · Repos : R · Boire : G","Atacar: F · Descansar: R · Beber: G"],
+"help.5":["Çanta: I · Üretim: C · Barınak: B · Defter: J","Bag: I · Craft: C · Shelter: B · Journal: J","Sac : I · Fabrication : C · Abri : B · Carnet : J","Mochila: I · Fabricar: C · Refugio: B · Diario: J"],
+"help.6":["Duraklat: Esc veya P. Dokunmatik ekranda soldaki kolu sürükle.","Pause: Esc or P. On touch screens, drag the left stick.","Pause : Échap ou P. Sur écran tactile, glisse le manche gauche.","Pausa: Esc o P. En pantalla táctil, arrastra el mando izquierdo."]
+};
+
+/* Game rules. No DOM here: the same code runs in the browser and in the tests. */
+const Core = (() => {
+'use strict';
+const DAY_LEN = 1200, CAP = 35, W = 120, H = 90;
+const CLOCK = [[0,5],[120,7],[660,17],[840,20],[1200,29]];
+const STORM_START = 840;                    // day 2, nightfall (t = 2040 overall)
+
+const ITEM_KG = {branch:.3,leaf:.1,fiber:.05,stone:.8,log:6,resin:.2,flint:.4,scrap:1,coconut:1,berry:.1,rope:.2,dryfiber:.05,bandage:.1};
+const TOOL = {
+  knife:{dur:60,kg:.4,dmg:7,spd:1.4,reach:1.8}, axe:{dur:50,kg:1.8,dmg:14,spd:.8,reach:2},
+  pickaxe:{dur:50,kg:2.2,dmg:12,spd:.7,reach:2}, stick:{dur:30,kg:.8,dmg:9,spd:1.2,reach:2.2},
+  spear:{dur:55,kg:1.6,dmg:18,spd:1,reach:2.8}, machete:{dur:110,kg:1.7,dmg:24,spd:1.3,reach:2.2},
+  torch:{dur:240,kg:.6,dmg:8,spd:1,reach:2,heat:true}, cape:{dur:40,kg:1,wear:true}
+};
+const NODE = {
+  bush:{item:'branch',sec:4,stock:3,regrow:2}, sail:{item:'leaf',sec:2,stock:5,regrow:1},
+  reed:{item:'fiber',sec:3,stock:4,regrow:2}, rock:{item:'stone',sec:4,stock:2,regrow:3},
+  trunk:{item:'log',sec:20,stock:2,regrow:7,tool:'axe',wear:4,noise:35},
+  coco:{item:'coconut',sec:3,stock:2,regrow:3}, berry:{item:'berry',sec:2,stock:3,regrow:2},
+  pine:{item:'resin',sec:8,stock:3,regrow:3,tool:'knife',wear:2},
+  flintrock:{item:'flint',sec:6,stock:2,regrow:5,tool:'pickaxe',wear:3,noise:25},
+  wreck:{item:'scrap',sec:6,stock:3,regrow:0}
+};
+const RECIPES = {
+  rope:{in:{fiber:3},sec:5}, knife:{in:{stone:2,branch:1,fiber:1},sec:8},
+  axe:{in:{branch:2,stone:3,rope:1},sec:6}, campfire:{in:{branch:3,stone:5,dryfiber:1},sec:6},
+  dryfiber:{in:{fiber:2},sec:20,need:'sun'}, boil:{in:{},sec:20,need:'dirty'},
+  bandage:{in:{fiber:4},sec:6}, stick:{in:{branch:2},sec:4},
+  spear:{in:{branch:2,flint:1,rope:1},sec:10}, pickaxe:{in:{branch:2,stone:4,rope:1},sec:8},
+  torch:{in:{branch:1,dryfiber:1,resin:1},sec:5}, cape:{in:{leaf:20,rope:3},sec:15},
+  machete:{in:{scrap:3,rope:1},sec:12}
+};
+/* Shelter totals: 24 branch, 30 leaf, 10 rope, 10 stone, 6 log, 90 s of building. */
+const PARTS = [
+  {id:'posts',sec:30,hp:300,need:{log:6,branch:4,rope:5,stone:10,leaf:2}},
+  {id:'roof1',sec:12,hp:80,need:{branch:4,leaf:4,rope:1}},
+  {id:'roof2',sec:12,hp:80,need:{branch:4,leaf:4,rope:1}},
+  {id:'wall1',sec:10,hp:80,need:{branch:4,leaf:4,rope:1}},
+  {id:'wall2',sec:10,hp:80,need:{branch:4,leaf:4,rope:1}},
+  {id:'wall3',sec:10,hp:80,need:{branch:4,leaf:4,rope:1}},
+  {id:'bed',sec:6,hp:80,need:{leaf:8}}
+];
+const OVERHANG = {x:90,y:30,r:3};
+const SIGNS = [{id:'tracks',x:24,y:27},{id:'spore',x:13,y:13},{id:'canteen',x:30,y:36}];
+
+const clamp = (v,a=0,b=100) => v < a ? a : v > b ? b : v;
+const lerp = (a,b,k) => a + (b - a) * clamp(k,0,1);
+const dist = (a,b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function rand(S) { // mulberry32, state kept in the save
+  let t = (S.rng = (S.rng + 0x6D2B79F5) | 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/* ---------- time, climate, terrain ---------- */
+const phase = t => t < 120 ? 'dawn' : t < 660 ? 'day' : t < 840 ? 'evening' : 'night';
+function clockHour(t) {
+  for (let i = 0; i < CLOCK.length - 1; i++) {
+    const a = CLOCK[i], b = CLOCK[i+1];
+    if (t < b[0]) return (a[1] + (b[1]-a[1]) * (t-a[0]) / (b[0]-a[0])) % 24;
+  }
+  return 5;
+}
+function airTemp(t, wx) {
+  let v = t < 120 ? lerp(17,21,t/120) : t < 390 ? lerp(21,30,(t-120)/270) : t < 660 ? lerp(30,27,(t-390)/270)
+    : t < 840 ? lerp(27,20,(t-660)/180) : t < 1080 ? lerp(20,15,(t-840)/240) : lerp(15,17,(t-1080)/120);
+  if (wx === 'cloudy' || wx === 'rain') v -= 2;
+  return v;
+}
+const WIND = {clear:6,cloudy:12,rain:18,fog:3,storm:55};
+function visibility(t, wx) {
+  let v = t < 120 ? lerp(60,200,t/120) : t < 660 ? 200 : t < 840 ? lerp(200,70,(t-660)/180) : 25;
+  return wx === 'fog' ? v * .4 : v;
+}
+function tide(day, t) { return (day % 7 === 0 ? 1.8 : 1.2) * Math.sin(2 * Math.PI * t / 600); }
+const reefOpen = S => tide(S.day, S.t) < -0.6;
+const shoreY = S => reefOpen(S) ? 86 : 73 - 2.5 * tide(S.day, S.t);
+const streamX = y => 42 + 4 * Math.sin(y / 11);
+const inHill = (x,y) => ((x-102)/17)**2 + ((y-17)/14)**2 < 1;
+const elevation = (x,y) => Math.max(0, (66 - y) * .25);
+const slopeDeg = (x,y) => inHill(x,y) ? 22 : 4;
+const nearStream = (p, d=2.4) => p.y < 72 && Math.abs(p.x - streamX(p.y)) < d;
+
+/* ---------- new game ---------- */
+function makeNodes(S) {
+  const out = [];
+  const free = (x,y,d) => !nearStream({x,y},3) && Math.hypot(x-OVERHANG.x,y-OVERHANG.y) > 4 && out.every(n => Math.hypot(n.x-x,n.y-y) > d);
+  const add = (type,x,y) => out.push({id:out.length,type,x:+x.toFixed(1),y:+y.toFixed(1),left:NODE[type].stock,back:0});
+  const scatter = (type,count,x0,y0,x1,y1,d=3.2) => {
+    for (let i = 0, k = 0; i < count && k < 900; k++) {
+      const x = x0 + rand(S)*(x1-x0), y = y0 + rand(S)*(y1-y0);
+      if (free(x,y,d)) { add(type,x,y); i++; }
+    }
+  };
+  // Castaway Cove: everything the first hour needs is within reach
+  [['sail',56,60],['bush',68,61],['bush',52,63],['coco',72,64],['coco',57,67],['rock',66,69],['rock',54,69],['reed',48,62]]
+    .forEach(([t,x,y]) => add(t,x,y));
+  scatter('coco',8,6,57,114,68); scatter('sail',7,44,46,96,62); scatter('sail',11,4,20,116,60);
+  scatter('bush',10,44,36,92,62); scatter('bush',16,4,6,116,58);
+  scatter('reed',10,31,20,55,66,2.6); scatter('reed',11,4,6,116,60);
+  scatter('rock',10,82,6,118,36); scatter('rock',12,28,10,60,66); scatter('rock',9,50,55,100,69);
+  scatter('trunk',13,52,22,92,52,3.6); scatter('trunk',5,6,40,30,56,3.6);
+  scatter('berry',6,8,34,36,56); scatter('berry',6,54,6,84,30);
+  scatter('pine',8,60,6,86,30,3.6); scatter('flintrock',7,88,8,114,28);
+  scatter('wreck',9,40,77.5,92,83.5,4); scatter('wreck',4,76,63,104,67,4);
+  return out;
+}
+function newGame(seed = Date.now() % 2147483647) {
+  const S = {
+    v:1, seed, rng:seed|0, day:1, t:0, weather:'clear', stormLeft:0,
+    p:{x:62,y:66,fx:0,fy:-1,hp:100,food:100,water:100,energy:100,heat:100,stress:0,stamina:100,wet:.35,
+       bleeding:false,poison:0,inv:{bandage:2},tools:[],hand:-1,flask:'empty',coco:0,rest:false,blackout:0,nextBlack:20,cd:0},
+    nodes:[], fires:[], shelter:null, queue:[], journal:[], flags:{}, beasts:[], bag:null,
+    msgs:[], fx:[], dead:null, act:null
+  };
+  S.nodes = makeNodes(S);
+  return S;
+}
+
+/* ---------- helpers ---------- */
+const msg = (S,k,a) => S.msgs.push({k,a});
+const note = (S,k) => { if (!S.journal.some(j => j.k === k)) S.journal.push({k,day:S.day}); };
+const count = (S,id) => S.p.inv[id] || 0;
+const give = (S,id,n=1) => { S.p.inv[id] = count(S,id) + n; };
+const take = (S,id,n) => { S.p.inv[id] = count(S,id) - n; if (S.p.inv[id] <= 0) delete S.p.inv[id]; };
+const weight = S => Object.entries(S.p.inv).reduce((s,[k,n]) => s + (ITEM_KG[k]||0)*n, 0)
+  + S.p.tools.reduce((s,t) => s + TOOL[t.id].kg, 0) + (S.p.flask === 'empty' ? .2 : 1.2);
+const findTool = (S,id) => S.p.tools.findIndex(t => t.id === id);
+const inHand = S => S.p.tools[S.p.hand] || null;
+function wearTool(S, i, n) {
+  const t = S.p.tools[i]; if (!t) return;
+  t.dur -= n;
+  if (t.dur <= 0) {
+    const held = inHand(S);
+    S.p.tools.splice(i,1);
+    S.p.hand = held && held !== t ? S.p.tools.indexOf(held) : -1;
+    msg(S,'m.broke',{item:'item.'+t.id});
+  }
+}
+
+/* ---------- shelter ---------- */
+const built = (s,id) => !!s && s.parts[id] > 0;
+function shelterInfo(s) {
+  return {
+    posts: built(s,'posts') ? 6 : 0,
+    roof: (built(s,'roof1') ? .5 : 0) + (built(s,'roof2') ? .5 : 0),
+    walls: ['wall1','wall2','wall3'].filter(i => built(s,i)).length,
+    bed: built(s,'bed'),
+    height: s ? elevation(s.x, s.y + 1.5) : 0,
+    slope: s ? slopeDeg(s.x, s.y) : 90
+  };
+}
+function shelterState(s) {
+  if (!s) return 'invalid';
+  const i = shelterInfo(s);
+  if (i.height < 2 || i.slope >= 15) return 'invalid';
+  if (i.posts >= 6 && i.roof >= 1 && i.walls >= 3 && i.bed) return 'valid';
+  return i.roof >= .6 ? 'partial' : 'invalid';
+}
+const inside = (S, p = S.p) => !!S.shelter && Math.abs(p.x - S.shelter.x) <= 2 && Math.abs(p.y - S.shelter.y) <= 1.6;
+const underRoof = S => inside(S) && shelterInfo(S.shelter).roof >= .6;
+function remaining(s) {
+  const r = {};
+  for (const P of PARTS) if (!(s.parts[P.id] > 0)) for (const k in P.need) r[k] = (r[k]||0) + P.need[k];
+  for (const k in r) r[k] = Math.max(0, r[k] - (s.store[k]||0));
+  return r;
+}
+function placeCheck(S, x, y) {
+  if (x < 4 || x > W-4 || y < 4 || y > 70) return 'edge';
+  if (elevation(x, y+1.5) < 2) return 'low';
+  if ([[-2,-1.5],[2,-1.5],[-2,1.5],[2,1.5],[0,0]].some(([dx,dy]) => slopeDeg(x+dx,y+dy) >= 15)) return 'slope';
+  if (Math.abs(x - streamX(y)) < 4) return 'stream';
+  if (S.nodes.some(n => Math.abs(n.x-x) < 2.6 && Math.abs(n.y-y) < 2.1)) return 'blocked';
+  return 'ok';
+}
+function placeShelter(S) {
+  const x = S.p.x, y = S.p.y;
+  if (S.shelter && built(S.shelter,'posts')) return false;
+  if (placeCheck(S,x,y) !== 'ok') return false;
+  removeSite(S);
+  S.shelter = {x,y,store:{},parts:{}};
+  return true;
+}
+function removeSite(S) {
+  if (!S.shelter || built(S.shelter,'posts')) return;
+  for (const k in S.shelter.store) give(S,k,S.shelter.store[k]);
+  S.shelter = null;
+}
+const nextPart = s => PARTS.find(P => !(s.parts[P.id] > 0) && (P.id === 'posts' || built(s,'posts'))
+  && Object.entries(P.need).every(([k,n]) => (s.store[k]||0) >= n));
+const repairCost = (s,P) => { const n = Math.ceil((P.need.branch||0) * .5 * (1 - s.parts[P.id]/P.hp)); return Math.max(1,n); };
+
+/* ---------- interaction: one function decides what E does ---------- */
+function target(S) {
+  const p = S.p;
+  if (S.bag && dist(p,S.bag) < 2.2) return {kind:'bag',key:'p.bag',sec:1};
+  const s = S.shelter;
+  const atSite = s && Math.abs(p.x-s.x) <= 3.2 && Math.abs(p.y-s.y) <= 2.8;
+  // nearest fire or node wins over the site only when really close
+  let node = null, nd = 1.9;
+  for (const n of S.nodes) {
+    if (n.left <= 0 || (n.y > 76 && !reefOpen(S))) continue;
+    const d = dist(p,n); if (d < nd) { nd = d; node = n; }
+  }
+  const fire = S.fires.find(f => dist(p,f) < 1.8 && (!node || dist(p,f) <= nd));
+  if (fire) {
+    if (!fire.lit) return count(S,'dryfiber') ? {kind:'relight',f:fire,key:'p.relight',sec:2} : {kind:'none',key:'p.fireCold'};
+    const fuel = count(S,'branch') && fire.fuel < 540 ? 'branch' : count(S,'log') && fire.fuel < 300 ? 'log' : null;
+    if (fuel && !(atSite && wantsSite(S))) return {kind:'fuel',f:fire,fuel,key:'p.fuel',a:{item:'item.'+fuel},sec:1.2};
+    if (!atSite && !node) return {kind:'none',key:'p.fireOk'};
+  }
+  if (atSite) {
+    const rem = remaining(s);
+    if (Object.keys(rem).some(k => rem[k] > 0 && count(S,k))) return {kind:'deposit',key:'p.deposit',sec:.6};
+    const P = nextPart(s);
+    if (P) return {kind:'build',P,key:'p.build',a:{item:'part.'+P.id},sec:P.sec};
+  }
+  if (node) {
+    const N = NODE[node.type];
+    if (N.tool && findTool(S,N.tool) < 0) return {kind:'none',key:'p.needTool',a:{item:'item.'+N.tool}};
+    return {kind:'gather',n:node,key:'p.gather',a:{item:'item.'+N.item},sec:N.sec,noise:N.noise};
+  }
+  if (nearStream(p) && p.flask === 'empty') return {kind:'fill',key:'p.fill',sec:3};
+  if (atSite) {
+    const P = PARTS.find(P => s.parts[P.id] > 0 && s.parts[P.id] < P.hp * .98 && P.id !== 'posts' && P.id !== 'bed'
+      && count(S,'branch') >= repairCost(s,P) && count(S,'leaf') >= repairCost(s,P));
+    if (P) return {kind:'repair',P,key:'p.repair',a:{item:'part.'+P.id},sec:3};
+    if (Object.values(remaining(s)).some(n => n > 0)) return {kind:'none',key:'p.missing'};
+  }
+  return null;
+}
+function wantsSite(S) {
+  const rem = remaining(S.shelter);
+  return !!nextPart(S.shelter) || Object.keys(rem).some(k => rem[k] > 0 && count(S,k));
+}
+function finish(S, T) {
+  const p = S.p, s = S.shelter;
+  if (T.kind === 'gather') {
+    const n = T.n, N = NODE[n.type];
+    give(S,N.item); n.left--; S.fx.push('pick');
+    if (n.left <= 0 && N.regrow) n.back = S.day + N.regrow;
+    if (N.tool) wearTool(S, findTool(S,N.tool), N.wear);
+  } else if (T.kind === 'deposit') {
+    const rem = remaining(s);
+    for (const k in rem) { const m = Math.min(rem[k], count(S,k)); if (m > 0) { take(S,k,m); s.store[k] = (s.store[k]||0) + m; } }
+    msg(S,'m.delivered');
+  } else if (T.kind === 'build') {
+    const before = shelterState(s);
+    for (const k in T.P.need) s.store[k] -= T.P.need[k];
+    s.parts[T.P.id] = T.P.hp; msg(S,'m.part',{item:'part.'+T.P.id}); S.fx.push('build');
+    if (before !== 'valid' && shelterState(s) === 'valid') { msg(S,'m.valid'); note(S,'j.shelter'); }
+  } else if (T.kind === 'repair') {
+    const c = repairCost(s,T.P); take(S,'branch',c); take(S,'leaf',c); s.parts[T.P.id] = T.P.hp; S.fx.push('build');
+  } else if (T.kind === 'fill') p.flask = 'dirty';
+  else if (T.kind === 'fuel') { take(S,T.fuel,1); T.f.fuel += T.fuel === 'log' ? 480 : 60; }
+  else if (T.kind === 'relight') {
+    if (S.weather === 'storm' && !(inside(S,T.f) && shelterState(s) === 'valid')) { msg(S,'m.noLight'); return; }
+    take(S,'dryfiber',1); T.f.lit = true; T.f.fuel = Math.max(T.f.fuel, 120);
+  } else if (T.kind === 'bag') {
+    for (const k in S.bag.inv) give(S,k,S.bag.inv[k]);
+    p.tools.push(...S.bag.tools); if (p.flask === 'empty') p.flask = S.bag.flask; S.bag = null;
+  }
+}
+const sameTarget = (a,b) => a && b && a.kind === b.kind && a.n === b.n && a.P === b.P && a.f === b.f && a.fuel === b.fuel;
+
+/* ---------- crafting and items ---------- */
+const fireNear = (S, r = 3) => S.fires.some(f => f.lit && dist(S.p,f) < r);
+function recipeBlock(S, id) {
+  const R = RECIPES[id];
+  if (R.need === 'sun' && !(fireNear(S) || (S.weather === 'clear' && (phase(S.t) === 'day' || phase(S.t) === 'dawn')))) return 'ui.needSun';
+  if (R.need === 'dirty' && !(S.p.flask === 'dirty' && fireNear(S))) return 'ui.needDirty';
+  return null;
+}
+const canCraft = (S,id) => Object.entries(RECIPES[id].in).every(([k,n]) => count(S,k) >= n) && !recipeBlock(S,id);
+function craft(S, id) {
+  if (!canCraft(S,id) || (id === 'boil' && S.queue.some(q => q.id === 'boil'))) return false;
+  for (const [k,n] of Object.entries(RECIPES[id].in)) take(S,k,n);
+  S.queue.push({id,t:0});
+  return true;
+}
+function cancelCraft(S, i) {
+  const q = S.queue[i]; if (!q) return;
+  for (const [k,n] of Object.entries(RECIPES[q.id].in)) give(S,k,n);
+  S.queue.splice(i,1);
+}
+function completeCraft(S, id) {
+  const p = S.p;
+  if (id === 'boil') p.flask = 'clean';
+  else if (id === 'campfire') {
+    const f = {x:p.x + p.fx*1.1, y:p.y + p.fy*1.1, fuel:240, lit:true};
+    if (inside(S) && !inside(S,f)) { f.x = p.x; f.y = p.y; }
+    if (S.weather === 'storm' && !(inside(S,f) && shelterState(S.shelter) === 'valid')) { f.lit = false; msg(S,'m.noLight'); }
+    S.fires.push(f);
+  } else if (TOOL[id]) {
+    p.tools.push({id,dur:TOOL[id].dur});
+    if (p.hand < 0 && TOOL[id].dmg) p.hand = p.tools.length - 1;
+  } else give(S,id);
+  msg(S,'m.made',{item:'item.'+id}); S.fx.push('build');
+}
+function consume(S, id) {
+  const p = S.p;
+  if (S.dead) return;
+  if (id === 'flask') {
+    if (p.flask === 'empty') return;
+    p.water = clamp(p.water + 30);
+    if (p.flask === 'dirty' && rand(S) < .35) poison(S);
+    p.flask = 'empty'; S.fx.push('drink'); return;
+  }
+  if (!count(S,id)) return;
+  if (id === 'coconut') { take(S,id,1); p.food = clamp(p.food+12); p.water = clamp(p.water+18); if (++p.coco > 4) poison(S); }
+  else if (id === 'berry') { take(S,id,1); p.food = clamp(p.food+5); p.water = clamp(p.water+3); }
+  else if (id === 'bandage') { take(S,id,1); if (p.bleeding) msg(S,'m.bandaged'); p.bleeding = false; p.hp = clamp(p.hp+5); }
+  else return;
+  S.fx.push('drink');
+}
+function poison(S) { S.p.poison = 120; S.p.food = clamp(S.p.food - 20); msg(S,'m.poison'); }
+function setRest(S, on) {
+  if (on === S.p.rest || S.dead) return;
+  S.p.rest = on;
+  if (on) msg(S, canSleepFast(S) ? 'm.sleepFast' : 'm.sleepNormal');
+}
+const canSleepFast = S => S.day >= 3 && phase(S.t) === 'night' && inside(S) && shelterState(S.shelter) === 'valid';
+const timeScale = S => S.p.rest && canSleepFast(S) && !S.beasts.some(b => dist(b,S.p) < 14) ? 6 : 1;
+
+/* ---------- creatures and combat ---------- */
+function spawn(S, type, x, y, extra) {
+  S.beasts.push(Object.assign({type,x,y,hp:type === 'juvenile' ? 40 : type === 'shadow' ? 90 : 70,aw:0,cd:1.5,age:0,mode:'idle',tx:x,ty:y},extra));
+}
+function hurt(S, n, cause) {
+  const p = S.p;
+  if (S.dead) return;
+  p.hp = clamp(p.hp - n);
+  if (p.hp <= 0) { S.dead = {cause, rule:S.day <= 2}; S.act = null; p.rest = false; }
+}
+function attack(S) {
+  const p = S.p;
+  if (S.dead || p.cd > 0 || p.blackout > 0) return;
+  const tool = inHand(S), T = tool ? TOOL[tool.id] : {dmg:3,spd:1.5,kg:0,reach:1.5};
+  const cost = 6 + 2*T.kg; if (p.stamina < cost) return;
+  p.stamina -= cost; p.cd = 1/T.spd; p.swing = .25; p.rest = false; S.fx.push('swing'); S.noise = Math.max(S.noise||0, 22);
+  let best = null, bd = T.reach;
+  for (const b of S.beasts) { const d = dist(p,b); if (d <= bd) { bd = d; best = b; } }
+  if (!best) return;
+  best.aw = 100; best.provoked = true;
+  if (p.stress > 70 && rand(S) < .2) { msg(S,'m.miss'); return; }
+  let dmg = T.dmg;
+  if (T.heat && best.type !== 'shadow') dmg *= 2;
+  if (p.energy < 20) dmg *= .8;
+  if (tool && tool.dur < TOOL[tool.id].dur*.3) dmg *= .8;
+  best.hp -= dmg; best.flash = .2; S.fx.push('hit');
+  if (tool) wearTool(S,p.hand,1);
+}
+function aggression(S) {
+  const base = {dawn:.6,day:.4,evening:.8,night:1.3}[phase(S.t)];
+  return base * Math.min(2.5, 1 + .02*Math.max(0,S.day-2)) * (1 + .5*.3);
+}
+function moveTo(b, x, y, speed, dt) {
+  const dx = x-b.x, dy = y-b.y, d = Math.hypot(dx,dy);
+  if (d < .05) return true;
+  const k = Math.min(1, speed*dt/d); b.x += dx*k; b.y += dy*k; b.ang = Math.atan2(dy,dx);
+  return d < .6;
+}
+function updateBeasts(S, dt, moving) {
+  const p = S.p, safe = inside(S) && shelterState(S.shelter) === 'valid';
+  for (let i = S.beasts.length-1; i >= 0; i--) {
+    const b = S.beasts[i], d = dist(b,p);
+    b.age += dt; b.cd -= dt; b.flash = Math.max(0,(b.flash||0)-dt);
+    if (b.type === 'shadow') {
+      // It hunts by sound: silence makes it leave.
+      const noisy = S.noise >= 22 ? 40 : moving === 'walk' ? 8 : -10;
+      if (b.mode !== 'leave') b.aw = clamp(b.aw + (b.age > 5 ? noisy*dt : 0));
+      if (b.provoked) { b.aw = 100; }
+      if (b.aw >= 100 && b.mode !== 'attack' && b.mode !== 'leave') { b.mode = 'attack'; b.since = b.age; msg(S,'m.shadowAttack'); }
+      if (b.mode === 'attack') {
+        moveTo(b,p.x,p.y,2.6,dt);
+        if (d < 1.6 && b.cd <= 0) { b.cd = 2; hit(S,14,.4); }
+        if (b.age - b.since > 14 || b.hp < 45) b.mode = 'leave';
+      } else if (b.mode === 'leave') {
+        if (moveTo(b,b.x < 60 ? -5 : W+5,b.y,5,dt) || d > 26) { S.beasts.splice(i,1); msg(S,'m.shadowLeave'); note(S,'j.d2.shadow'); continue; }
+      } else {
+        const c = S.shelter && inside(S) ? S.shelter : p, a = b.age*.35;
+        moveTo(b, c.x + Math.cos(a)*3.8, c.y + Math.sin(a)*3.2, 1.8, dt);
+        if (b.age > 40) b.mode = 'leave';
+      }
+      continue;
+    }
+    const fire = fireNear(S,5), night = phase(S.t) === 'night';
+    const seeR = (night ? (fire || inHand(S)?.id === 'torch' ? 24 : 12) : 18) * (moving === 'sneak' ? .5 : 1);
+    let sense = 0;
+    if (d < seeR && !(safe && !moving)) sense += 14;
+    if (d < (S.noise||0)) sense += 10;
+    if (d < (8 + (p.bleeding ? 30 : 0)) * (safe ? .5 : 1)) sense += 6;
+    b.aw = clamp(b.aw + (sense ? aggression(S)*sense : -5) * dt);
+    if (!S.flags.sawTracker && d < 11) { S.flags.sawTracker = true; p.stress = clamp(p.stress+6); msg(S,'m.see'); note(S,'j.tracker'); }
+    if (b.hp < (b.type === 'juvenile' ? 10 : 17.5) && b.hp > 0) b.mode = 'flee';
+    if (b.hp <= 0) { S.beasts.splice(i,1); msg(S,'m.dead'); S.flags.killDay = S.day; continue; }
+    if (b.mode === 'flee') { if (moveTo(b,14,12,5,dt) || d > 30) { S.beasts.splice(i,1); msg(S,'m.fled'); S.flags.killDay = S.day; } continue; }
+    if (b.aw >= 100) b.mode = 'attack'; else if (b.aw >= 70) b.mode = 'track'; else if (b.aw >= 30) b.mode = 'seek'; else b.mode = 'idle';
+    if (b.mode === 'attack' || b.mode === 'track') {
+      // A complete shelter keeps it outside.
+      if (safe && Math.abs(b.x - S.shelter.x) < 3.4 && Math.abs(b.y - S.shelter.y) < 3) { b.aw = clamp(b.aw - 14*dt); }
+      else moveTo(b,p.x,p.y,b.mode === 'attack' ? 4.4 : 3.2,dt);
+      if (!safe && dist(b,p) < 1.5 && b.cd <= 0) { b.cd = 2; hit(S,b.type === 'juvenile' ? 8 : 14,.4); }
+      if (b.mode === 'attack') { b.tx = p.x; b.ty = p.y; }
+    } else if (b.mode === 'seek') { if (sense) { b.tx = p.x; b.ty = p.y; } moveTo(b,b.tx,b.ty,2,dt); }
+    else {
+      const hunt = S.shelter || {x:50,y:45};
+      if (moveTo(b,b.tx,b.ty,1.4,dt)) { b.tx = clamp((rand(S) < .5 ? 20 : hunt.x) + rand(S)*30-15,3,W-3); b.ty = clamp((rand(S) < .5 ? 22 : hunt.y) + rand(S)*24-12,3,66); }
+    }
+    if (phase(S.t) === 'day') { S.beasts.splice(i,1); }
+  }
+}
+function hit(S, dmg, bleedChance) {
+  const cape = findTool(S,'cape') >= 0;
+  S.p.rest = false; S.p.stress = clamp(S.p.stress+6); S.fx.push('hurt');
+  if (cape) wearTool(S,findTool(S,'cape'),3);
+  if (rand(S) < bleedChance && !S.p.bleeding) { S.p.bleeding = true; msg(S,'m.bleed'); }
+  hurt(S, dmg*(cape ? .97 : 1), 'creature');
+}
+
+/* ---------- day director ---------- */
+const EVENTS = [
+  {id:'d1shore',day:1,t:1,msg:'m.start',note:'j.d1.shore'},
+  {id:'d1plan',day:1,t:660,msg:'hint.shelter.01',note:'j.d1.plan'},
+  {id:'d1hum',day:1,t:900,msg:'m.hum',note:'j.d1.hum',run:S => { S.p.stress = clamp(S.p.stress+8); S.fx.push('hum'); }},
+  {id:'d2baro',day:2,t:2,msg:'m.baro',note:'j.d2.baro'},
+  {id:'d2signs',day:2,t:130,msg:'m.signs',run:S => { S.flags.signs = true; }},
+  {id:'d2wind',day:2,t:660,msg:'m.wind',run:S => { S.weather = 'cloudy'; }},
+  {id:'d2storm',day:2,t:STORM_START,msg:'m.storm',run:S => { S.weather = 'storm'; S.stormLeft = 360; }},
+  {id:'d2shadow',day:2,t:1020,msg:'m.shadowCome',run:S => { const c = S.shelter || S.p; spawn(S,'shadow',clamp(c.x+13,2,W-2),c.y-3); }},
+  {id:'d3dawn',day:3,t:1,run:S => {
+    S.beasts = S.beasts.filter(b => b.type !== 'shadow');
+    msg(S,'m.claw'); note(S,'j.d3.claw'); S.p.stress = clamp(S.p.stress+10);
+    if (S.shelter && shelterState(S.shelter) !== 'valid') { spawn(S,'juvenile',S.shelter.x+3,S.shelter.y+2,{aw:75}); msg(S,'m.juvenile'); }
+  }}
+];
+function rollWeather(S) {
+  if (S.stormLeft > 0) return;
+  const r = rand(S);
+  S.weather = r < .45 ? 'clear' : r < .70 ? 'cloudy' : r < .87 ? 'rain' : r < .95 ? 'fog' : 'storm';
+  if (S.weather === 'storm') { S.stormLeft = 360; msg(S,'m.storm2'); }
+}
+function newDay(S) {
+  S.p.coco = 0; S.flags.newDay = true;
+  if (S.flags.hadStorm) {
+    S.flags.hadStorm = false; msg(S,'m.stormEnd');
+    S.nodes.filter(n => n.type === 'wreck' && n.y < 76).forEach(n => n.left = 3);
+  }
+  for (const n of S.nodes) if (n.left <= 0 && n.back && S.day >= n.back) { n.left = NODE[n.type].stock; n.back = 0; }
+  if (S.day === 3) { S.stormLeft = 0; S.weather = 'clear'; } else if (S.day > 3) rollWeather(S);
+  if (S.day >= 3) S.p.rest = false;
+}
+
+/* ---------- one simulation step ---------- */
+function update(S, dt, input = {}) {
+  if (S.dead) return;
+  const p = S.p;
+  const prevT = S.t;
+  S.t += dt;
+  if (S.t >= DAY_LEN) { S.t -= DAY_LEN; S.day++; newDay(S); }
+  else if (S.day > 3 && prevT < 660 && S.t >= 660) rollWeather(S);
+  for (const e of EVENTS) {
+    if (S.flags[e.id] || !(S.day > e.day || (S.day === e.day && S.t >= e.t))) continue;
+    S.flags[e.id] = true;
+    if (S.day > e.day) continue;
+    if (e.msg) msg(S,e.msg); if (e.note) note(S,e.note); if (e.run) e.run(S);
+  }
+  const wasStorm = S.weather === 'storm';
+  if (wasStorm) {
+    S.flags.hadStorm = true; S.stormLeft -= dt;
+    if (S.stormLeft <= 0) { S.stormLeft = 0; S.weather = 'rain'; }
+  }
+  S.noise = Math.max(0, (S.noise||0) - 60*dt);
+  p.cd = Math.max(0,p.cd-dt); p.swing = Math.max(0,(p.swing||0)-dt);
+
+  // blackouts at zero energy
+  if (p.blackout > 0) p.blackout -= dt;
+  else if (p.energy <= 0 && !p.rest) { p.nextBlack -= dt; if (p.nextBlack <= 0) { p.blackout = 5; p.nextBlack = 30; msg(S,'m.blackout'); } }
+
+  // movement
+  let mx = input.x || 0, my = input.y || 0, moving = null;
+  const len = Math.hypot(mx,my);
+  if (len > .15 && p.blackout <= 0) {
+    p.rest = false;
+    mx /= Math.max(1,len); my /= Math.max(1,len);
+    const run = input.run && !input.crouch && p.stamina > 1 && weight(S) <= CAP;
+    if (input.run && weight(S) > CAP && !S.flags.heavy) { S.flags.heavy = true; msg(S,'m.heavy'); }
+    moving = input.crouch ? 'sneak' : run ? 'run' : 'walk';
+    const speed = {sneak:1.6,walk:3.4,run:5.8}[moving] * (weight(S) > CAP + 15 ? .6 : 1);
+    const nx = clamp(p.x + mx*speed*dt, 1, W-1), ny = clamp(p.y + my*speed*dt, 1, 88);
+    if (ny <= Math.max(shoreY(S), p.y)) p.y = ny;
+    p.x = nx; p.fx = mx; p.fy = my;
+    S.noise = Math.max(S.noise, {sneak:4,walk:10,run:22}[moving]);
+    if (run) p.stamina = Math.max(0,p.stamina - 8*dt);
+  }
+  p.moving = moving;
+  if (p.y > shoreY(S) + .2) { p.y = shoreY(S) - .5; p.wet = 1; msg(S,'m.tide'); }
+
+  // interaction (hold) and crafting (stand still)
+  let working = false;
+  if (!input.act) S.latch = false;
+  if (input.act && !S.latch && !moving && p.blackout <= 0) {
+    const T = target(S);
+    if (T && T.kind !== 'none') {
+      p.rest = false;
+      if (!sameTarget(S.act && S.act.T, T)) S.act = {T,t:0};
+      S.act.t += dt; working = true;
+      if (T.noise) S.noise = Math.max(S.noise,T.noise);
+      if (S.act.t >= T.sec - 1e-6) {
+        finish(S,S.act.T); S.act = null;
+        if (T.kind === 'fuel' || T.kind === 'bag') S.latch = true; // one press, one log
+      }
+    } else S.act = null;
+  } else S.act = null;
+  if (!working && !moving && !p.rest && S.queue.length && p.blackout <= 0) {
+    const q = S.queue[0], block = recipeBlock(S,q.id);
+    if (!block) { q.t += dt; working = true; if (q.t >= RECIPES[q.id].sec - 1e-6) { S.queue.shift(); completeCraft(S,q.id); } }
+  }
+
+  // fires
+  const state = shelterState(S.shelter), stormy = S.weather === 'storm';
+  for (const f of S.fires) {
+    if (!f.lit) continue;
+    f.fuel -= dt;
+    const sheltered = inside(S,f) && state === 'valid';
+    if (S.weather === 'rain' && !(inside(S,f) && shelterInfo(S.shelter).roof >= .6)) f.fuel -= 2*dt;
+    if (f.fuel <= 0 || (stormy && !sheltered)) {
+      f.lit = false; f.fuel = Math.max(0,f.fuel); if (dist(p,f) < 8) msg(S,'m.fireOut');
+    }
+  }
+  // storm damage: 10 per minute on walls and roof
+  if (stormy && S.shelter) for (const P of PARTS) {
+    if (P.id === 'posts' || P.id === 'bed' || !(S.shelter.parts[P.id] > 0)) continue;
+    S.shelter.parts[P.id] -= 10/60*dt;
+    if (S.shelter.parts[P.id] <= 0) { delete S.shelter.parts[P.id]; msg(S,'m.damage'); }
+  }
+
+  if (inHand(S)?.id === 'torch') wearTool(S,p.hand,dt);
+
+  // body
+  const air = airTemp(S.t,S.weather), roofed = underRoof(S), warmFire = fireNear(S,4);
+  const cape = findTool(S,'cape') >= 0;
+  if ((stormy || S.weather === 'rain') && !roofed) p.wet = clamp(p.wet + (cape ? .01 : .02)*dt,0,1);
+  else p.wet = clamp(p.wet - (warmFire ? .02 : .005)*dt,0,1);
+  if (nearStream(p,1.3)) p.wet = clamp(p.wet + .05*dt,0,1);
+  p.food = clamp(p.food - .05*(moving === 'run' ? 1.4 : 1)*(p.heat < 40 ? 1.25 : 1)*dt);
+  p.water = clamp(p.water - .075*(air > 28 ? 1.3 : 1)*dt);
+  if (p.rest) p.energy = clamp(p.energy + (inside(S) && built(S.shelter,'bed') ? .28 : .14)*dt);
+  else p.energy = clamp(p.energy - .07*(working ? 1.3 : 1)*dt);
+  const teff = air + (cape ? 2 : 0) + (warmFire ? 6 : 0) + (inside(S) && state !== 'invalid' ? 2 : 0)
+    - 6*p.wet - .15*WIND[S.weather]*(roofed ? .3 : 1);
+  p.teff = teff;
+  if (stormy) {
+    // The Black Storm replaces the temperature curve with fixed rates.
+    const rock = Math.hypot(p.x-OVERHANG.x,p.y-OVERHANG.y) <= OVERHANG.r;
+    let r = -.40;
+    if (inside(S) && state === 'valid') r = -.10 + (S.fires.some(f => f.lit && inside(S,f)) ? .12 : 0);
+    else if ((inside(S) && state === 'partial') || rock) r = -.30;
+    p.heat = clamp(p.heat + r*dt);
+  } else p.heat = clamp(p.heat + (teff >= 18 ? .10 : -(18-teff)*.008)*dt);
+  if (phase(S.t) === 'night' && !fireNear(S,6) && !(inside(S) && state === 'valid')) p.stress = clamp(p.stress + .08*dt);
+  else if (fireNear(S,6)) p.stress = clamp(p.stress - .10*dt);
+  else p.stress = clamp(p.stress - .03*dt);
+  if (p.stress > 90) { S.flags.whisper = (S.flags.whisper || 20) - dt; if (S.flags.whisper <= 0) { S.flags.whisper = 40; msg(S,'m.whisper'); } }
+  if (p.poison > 0) p.poison -= dt;
+  const maxSt = (p.food < 25 ? 70 : 100) - (p.poison > 0 ? 40 : 0);
+  p.stamina = clamp(p.stamina + (moving === 'run' ? 0 : 15*dt), 0, maxSt);
+  if (p.food <= 0) hurt(S,.15*dt,'hunger');
+  if (p.water <= 0) hurt(S,.30*dt,'thirst');
+  if (p.heat <= 0) hurt(S,1*dt,'cold');
+  if (p.bleeding) hurt(S,.5*dt,'bleed');
+  if (!S.dead && p.food > 0 && p.water > 0 && p.heat > 40 && !p.bleeding) p.hp = clamp(p.hp + .05*dt);
+
+  // discoveries
+  if (S.flags.signs) for (const g of SIGNS) if (!S.flags['seen_'+g.id] && dist(p,g) < 3) {
+    S.flags['seen_'+g.id] = true; note(S,'j.d2.'+g.id); p.stress = clamp(p.stress+6); msg(S,'j.d2.'+g.id);
+  }
+  // the Tracker leaves the gully at dusk from day 3
+  if (S.day >= 3 && (phase(S.t) === 'evening' || phase(S.t) === 'night') && S.flags.killDay !== S.day
+      && S.flags.trackerDay !== S.day && S.t >= 760) { S.flags.trackerDay = S.day; spawn(S,'tracker',16,18); }
+  updateBeasts(S,dt,moving);
+}
+/* Large steps are cut into small ones so nothing is skipped. */
+function step(S, seconds, input) {
+  let left = seconds;
+  while (left > 1e-9 && !S.dead) { const d = Math.min(.1,left); update(S,d,input); left -= d; }
+}
+
+/* After day 2 death is not the end: wake at the shelter, bag stays behind. */
+function respawn(S) {
+  const p = S.p;
+  S.bag = {x:p.x,y:Math.min(p.y,67),inv:p.inv,tools:p.tools,flask:p.flask};
+  Object.assign(p,{inv:{},tools:[],hand:-1,flask:'empty',hp:60,food:60,water:60,energy:70,heat:80,stress:30,stamina:60,wet:0,bleeding:false,poison:0,blackout:0});
+  const home = S.shelter || {x:62,y:62};
+  p.x = home.x; p.y = home.y;
+  S.queue = []; S.beasts = []; S.dead = null; S.day++; S.t = 0; newDay(S); S.weather = 'clear'; S.stormLeft = 0;
+  msg(S,'m.bagDrop');
+}
+function serialize(S) { return JSON.stringify(Object.assign({},S,{msgs:[],fx:[],act:null})); }
+function load(json) {
+  try { const S = JSON.parse(json); if (S && S.v === 1 && S.p && S.nodes) { S.msgs = []; S.fx = []; S.act = null; return S; } } catch (e) {}
+  return null;
+}
+
+return {DAY_LEN,CAP,W,H,ITEM_KG,TOOL,NODE,RECIPES,PARTS,OVERHANG,SIGNS,STORM_START,
+  phase,clockHour,airTemp,visibility,tide,reefOpen,shoreY,streamX,inHill,elevation,slopeDeg,nearStream,
+  newGame,update,step,target,craft,cancelCraft,canCraft,recipeBlock,consume,setRest,timeScale,attack,
+  shelterInfo,shelterState,inside,remaining,placeCheck,placeShelter,removeSite,built,weight,count,give,
+  inHand,fireNear,respawn,serialize,load,clamp,dist};
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+/* Canvas drawing. Warm daytime palette; teal and violet belong to the invaders only. */
+const Render = (() => {
+'use strict';
+const PAL = {
+  grass:'#7fa860', grass2:'#6e9f6a', fern:'#3f6b4a', sand:'#e9cf94', wet:'#c7a974', sea:'#3f8f9b', deep:'#2c6d7e',
+  foam:'#e8f4ee', rock:'#8d8579', rock2:'#6f685f', wood:'#8a5a36', wood2:'#6b4228', leaf:'#4f9a55', leaf2:'#79b45a',
+  reed:'#c9b45c', coral:'#e8755a', honey:'#f2b84b', skin:'#e7ac82', ink:'#141b33', rust:'#a4603f',
+  spore:'#8a4fd1', alien:'#38e1c6'
+};
+let dark, dctx, tufts = null;
+const TAU = Math.PI * 2;
+const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+function camera(S, w, h) {
+  const k = Math.max(12, Math.min(26, Math.max(w, h * 1.2) / 46));
+  const vw = w / k, vh = h / k;
+  const cx = vw >= Core.W ? (Core.W - vw) / 2 : Core.clamp(S.p.x - vw/2, 0, Core.W - vw);
+  const cy = vh >= Core.H ? (Core.H - vh) / 2 : Core.clamp(S.p.y - vh/2, 0, Core.H - vh);
+  return {k, cx, cy, vw, vh};
+}
+function disc(c, x, y, r, fill) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = fill; c.fill(); }
+function oval(c, x, y, rx, ry, fill, rot = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fillStyle = fill; c.fill(); }
+function line(c, pts, w, col) {
+  c.beginPath(); c.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i+1]);
+  c.lineWidth = w; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+}
+function poly(c, pts, fill) {
+  c.beginPath(); c.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i+1]);
+  c.closePath(); c.fillStyle = fill; c.fill();
+}
+
+/* Everything below draws in world metres. */
+function ground(c, S, time) {
+  c.fillStyle = PAL.grass; c.fillRect(-20, -20, Core.W + 40, 90);
+  if (!tufts) tufts = Array.from({length: 900}, (_, i) => ({x: hash(i+1)*Core.W, y: hash(i+701)*62, s: hash(i+99)}));
+  oval(c, 18, 17, 22, 21, PAL.fern); oval(c, 28, 26, 12, 11, PAL.fern);
+  oval(c, 70, 40, 26, 14, PAL.grass2); oval(c, 55, 14, 18, 12, PAL.grass2);
+  for (const t of tufts) {
+    const inFern = Math.hypot(t.x-18, t.y-17) < 20;
+    const col = inFern ? '#5c8a58' : t.s > .5 ? '#94bb69' : '#628f53';
+    line(c, [t.x-.25, t.y-.3, t.x, t.y, t.x+.25, t.y-.35], .09, col);
+    if (inFern && t.s > .55) for (let a = -2; a <= 2; a++) line(c, [t.x, t.y, t.x + a*.35, t.y - .7 + Math.abs(a)*.14], .08, '#74a766');
+    else if (t.s > .965) disc(c, t.x+.4, t.y, .13, PAL.honey);
+  }
+  // rocky hill: contour rings and the overhang
+  oval(c, 102, 17, 17, 14, '#a39a82'); oval(c, 104, 15, 12, 9.5, '#b0a68f'); oval(c, 106, 13, 6, 5, '#bdb39d');
+  const o = Core.OVERHANG;
+  oval(c, o.x, o.y + .3, o.r + .4, o.r - .6, 'rgba(40,32,28,.45)');
+  poly(c, [o.x-3.6,o.y-.6, o.x-2.4,o.y-3.4, o.x+1.2,o.y-3.8, o.x+3.8,o.y-1.2, o.x+2.2,o.y-1.8, o.x-.4,o.y-1.4], PAL.rock2);
+  // beach
+  c.beginPath(); c.moveTo(-20, 59);
+  for (let x = -20; x <= Core.W + 20; x += 4) c.lineTo(x, 58.6 + Math.sin(x/7)*1.3);
+  c.lineTo(Core.W + 20, 110); c.lineTo(-20, 110); c.fillStyle = PAL.sand; c.fill();
+  c.fillStyle = PAL.wet; c.fillRect(-20, 68.5, Core.W + 40, 40);
+  // stream
+  c.beginPath();
+  for (let y = -2; y <= 74; y += 1.5) c.lineTo(Core.streamX(y), y);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = '#c4b083'; c.lineWidth = 3.8; c.stroke();
+  c.strokeStyle = '#5aa6ad'; c.lineWidth = 2.5; c.stroke();
+  c.strokeStyle = 'rgba(232,244,238,.55)'; c.lineWidth = .12; c.setLineDash([.8, 2.2]); c.lineDashOffset = -time*2; c.stroke(); c.setLineDash([]);
+  // reef rocks, then the sea over them
+  for (let i = 0; i < 60; i++) oval(c, 30 + hash(i+5)*72, 76.5 + hash(i+55)*8, .5 + hash(i+9)*1.4, .35 + hash(i+19)*.7, i % 3 ? '#a98f69' : PAL.rock);
+}
+function sea(c, S, time) {
+  const open = Core.reefOpen(S), shore = Core.shoreY(S);
+  const edge = x => (open ? 75.2 : shore + .35) + Math.sin(x/5 + time*1.1)*.35 + Math.sin(x/2.3 - time*.7)*.15;
+  c.beginPath(); c.moveTo(-20, edge(-20));
+  for (let x = -20; x <= Core.W + 20; x += 1.5) c.lineTo(x, edge(x));
+  c.lineTo(Core.W+20, 110); c.lineTo(-20, 110); c.closePath();
+  c.fillStyle = open ? 'rgba(90,166,173,.22)' : 'rgba(63,143,155,.86)'; c.fill();
+  c.beginPath(); for (let x = -20; x <= Core.W + 20; x += 1.5) c.lineTo(x, edge(x));
+  c.strokeStyle = PAL.foam; c.lineWidth = .22; c.stroke();
+  c.fillStyle = PAL.deep; c.fillRect(-20, 87.5, Core.W+40, 30);
+  for (let i = 0; i < 40; i++) {
+    const x = (hash(i+3)*Core.W + time*(.4 + hash(i)*.5)) % Core.W, y = 86 + hash(i+31)*9;
+    line(c, [x, y, x+1.2, y], .1, 'rgba(232,244,238,.35)');
+  }
+}
+
+function nodeArt(c, n, S, time) {
+  const full = n.left > 0, x = n.x, y = n.y, sway = Math.sin(time*1.3 + n.id) * (S.weather === 'storm' ? .5 : .08);
+  oval(c, x, y+.2, 1, .35, 'rgba(30,30,20,.18)');
+  switch (n.type) {
+    case 'bush':
+      for (let a = -3; a <= 3; a++) line(c, [x, y, x + a*.28, y - .55, x + a*.42 + sway, y - 1.05 + Math.abs(a)*.1], .12, full ? PAL.wood : '#8d8a6c');
+      if (full) disc(c, x+.5+sway, y-1, .18, PAL.leaf2); break;
+    case 'sail':
+      line(c, [x, y, x + .15, y - 1.4], .28, PAL.wood);
+      if (full) for (let a = -2; a <= 2; a++) oval(c, x + a*.65 + sway, y - 1.9 + Math.abs(a)*.28, .34, 1.05, a % 2 ? PAL.leaf : PAL.leaf2, a*.55);
+      break;
+    case 'reed':
+      for (let a = -4; a <= 4; a++) { const h = full ? 1.1 + hash(n.id*9+a)*.6 : .35; line(c, [x + a*.17, y, x + a*.2 + sway, y - h], .08, PAL.reed); } break;
+    case 'rock':
+      if (full) { poly(c, [x-.8,y, x-.55,y-.65, x+.15,y-.85, x+.8,y-.35, x+.7,y+.1], PAL.rock); poly(c, [x-.55,y-.65, x+.15,y-.85, x,y-.45], '#aaa294'); }
+      else disc(c, x, y-.1, .2, PAL.rock2); break;
+    case 'trunk':
+      line(c, [x, y, x, y - (full ? 2 : .35)], .55, PAL.wood2);
+      if (full) { disc(c, x-.8+sway, y-2.5, 1, '#3f7f4a'); disc(c, x+.8+sway, y-2.4, .95, '#4b8f52'); disc(c, x+sway, y-3.2, 1.15, '#5aa05a'); }
+      break;
+    case 'coco': {
+      const tx = x + .7 + sway, ty = y - 3.1;
+      line(c, [x, y, x+.15, y-1.5, tx, ty], .34, PAL.wood);
+      for (let a = 0; a < 6; a++) { const an = a/6*TAU + .3; line(c, [tx, ty, tx + Math.cos(an)*.9, ty + Math.sin(an)*.45 - .3, tx + Math.cos(an)*1.7, ty + Math.sin(an)*.8 + .2], .24, a % 2 ? PAL.leaf : PAL.leaf2); }
+      for (let i = 0; i < n.left; i++) disc(c, tx - .25 + i*.45, ty + .3, .27, '#7a4a24');
+      break; }
+    case 'berry':
+      disc(c, x-.4, y-.4, .55, '#3f7f4a'); disc(c, x+.4, y-.45, .55, '#4b8f52'); disc(c, x, y-.75, .55, '#5aa05a');
+      for (let i = 0; i < n.left*3; i++) disc(c, x - .65 + hash(n.id+i)*1.3, y - .95 + hash(n.id*3+i)*.75, .11, '#c33f4c'); break;
+    case 'pine':
+      line(c, [x, y, x, y-.8], .4, PAL.wood2);
+      poly(c, [x-1.2,y-.7, x+sway,y-2.7, x+1.2,y-.7], '#2f6248'); poly(c, [x-.95,y-1.7, x+sway,y-3.6, x+.95,y-1.7], '#3a7454');
+      if (full) disc(c, x+.12, y-.4, .15, PAL.honey); break;
+    case 'flintrock':
+      poly(c, [x-.85,y, x-.4,y-1, x,y-.55, x+.45,y-1.15, x+.9,y], '#4c4a52');
+      if (full) { line(c, [x-.35,y-.7, x-.15,y-.35], .1, '#d9d4cc'); line(c, [x+.4,y-.85, x+.5,y-.45], .1, '#d9d4cc'); } break;
+    case 'wreck':
+      if (full) { poly(c, [x-1,y, x-.7,y-.75, x+.4,y-.5, x+.9,y-.95, x+1,y-.05], PAL.rust); line(c, [x-.6,y-.3, x+.7,y-.35], .1, '#7d858c'); for (let i=0;i<3;i++) disc(c, x-.45+i*.45, y-.15, .07, '#d9d4cc'); }
+      else line(c, [x-.4,y, x+.4,y-.15], .12, PAL.rust); break;
+  }
+}
+
+function shelterFloor(c, s) {
+  c.save(); c.translate(s.x, s.y);
+  c.fillStyle = Core.built(s,'posts') ? 'rgba(150,108,66,.55)' : 'rgba(255,255,255,.12)'; c.fillRect(-2, -1.5, 4, 3);
+  if (!Core.built(s,'posts')) { c.setLineDash([.3,.25]); c.strokeStyle = '#fff6e0'; c.lineWidth = .1; c.strokeRect(-2,-1.5,4,3); c.setLineDash([]); }
+  if (Core.built(s,'bed')) { c.fillStyle = PAL.leaf; c.fillRect(-1.75,-1.25,1.9,1); for (let i = 0; i < 8; i++) oval(c, -1.55+i*.22, -.75, .12, .45, i%2 ? PAL.leaf2 : '#8fc267', .4); }
+  const stored = Object.values(s.store).reduce((a,b) => a+b, 0);
+  for (let i = 0; i < Math.min(14, Math.ceil(stored/3)); i++) line(c, [.5 + (i%5)*.25, 1.15 - Math.floor(i/5)*.22, 1.2 + (i%5)*.25, .95 - Math.floor(i/5)*.22], .12, i%2 ? PAL.wood : PAL.reed);
+  c.restore();
+}
+function wallArt(c, x, y, w, h, hp) {
+  c.globalAlpha = .45 + .55*Math.min(1, hp/80);
+  c.fillStyle = PAL.wood2; c.fillRect(x, y, w, h);
+  const n = Math.ceil((w > h ? w : h) / .35);
+  for (let i = 0; i < n; i++) {
+    if (hp < 45 && hash(i*3 + x*7 + y) > .65) continue;
+    oval(c, w > h ? x + i*w/n + .17 : x + w/2, w > h ? y + h/2 : y + i*h/n + .17, w > h ? .2 : .26, w > h ? .38 : .2, i%2 ? PAL.leaf : '#86a94f');
+  }
+  c.globalAlpha = 1;
+}
+function shelterBack(c, s) { if (s.parts.wall1 > 0) wallArt(c, s.x-2, s.y-2.15, 4, .75, s.parts.wall1); }
+function shelterFront(c, s, hide) {
+  const P = s.parts;
+  if (P.wall2 > 0) wallArt(c, s.x-2.2, s.y-1.7, .4, 3.1, P.wall2);
+  if (P.wall3 > 0) wallArt(c, s.x+1.8, s.y-1.7, .4, 3.1, P.wall3);
+  if (Core.built(s,'posts')) for (const dx of [-2, 0, 2]) for (const dy of [-1.5, 1.5]) {
+    line(c, [s.x+dx, s.y+dy, s.x+dx, s.y+dy-1.3], .24, PAL.wood2); disc(c, s.x+dx, s.y+dy, .24, PAL.rock);
+  }
+  c.globalAlpha = hide ? .22 : 1;
+  for (const [id, x0] of [['roof1', -2.4], ['roof2', 0]]) {
+    if (!(P[id] > 0)) continue;
+    const x = s.x + x0, y = s.y - 2.9;
+    c.fillStyle = '#6f8f3e'; c.fillRect(x, y, 2.4, 2.7);
+    for (let r = 0; r < 5; r++) for (let i = 0; i < 6; i++) {
+      if (P[id] < 45 && hash(i + r*9 + x0) > .6) continue;
+      oval(c, x + .2 + i*.4, y + .35 + r*.52, .22, .42, (i+r)%2 ? '#8dac4c' : '#5f8238', .15);
+    }
+    line(c, [x, y, x+2.4, y], .18, PAL.wood2);
+  }
+  c.globalAlpha = 1;
+}
+function fireArt(c, f, time) {
+  for (let i = 0; i < 6; i++) { const a = i/6*TAU; disc(c, f.x + Math.cos(a)*.55, f.y + Math.sin(a)*.3, .18, PAL.rock); }
+  line(c, [f.x-.45,f.y+.1, f.x+.45,f.y-.15], .17, PAL.wood2); line(c, [f.x-.4,f.y-.15, f.x+.4,f.y+.12], .17, PAL.wood);
+  if (!f.lit) return;
+  const s = .6 + Math.min(1, f.fuel/120)*.5, j = Math.sin(time*13)*.1;
+  poly(c, [f.x-.38*s,f.y, f.x-.15+j,f.y-.7*s, f.x+j,f.y-1.2*s, f.x+.2,f.y-.55*s, f.x+.4*s,f.y], PAL.coral);
+  poly(c, [f.x-.2*s,f.y, f.x-j*.6,f.y-.75*s, f.x+.22*s,f.y], PAL.honey);
+}
+
+function playerArt(c, S, time) {
+  const p = S.p, x = p.x, y = p.y, moving = p.moving;
+  const bob = moving ? Math.abs(Math.sin(time*(moving === 'run' ? 14 : 9)))*.13 : 0;
+  const sneak = moving === 'sneak' ? .75 : 1, side = p.fx >= 0 ? 1 : -1;
+  oval(c, x, y+.05, .55, .2, 'rgba(0,0,0,.28)');
+  if (p.rest) {
+    oval(c, x, y-.25, .85, .35, PAL.coral); disc(c, x-.9, y-.35, .34, PAL.skin);
+    c.fillStyle = '#fff6e0'; c.font = '.7px Georgia, serif'; c.fillText('z', x - .3 + Math.sin(time)*.2, y - 1 - (time%1)*.5); return;
+  }
+  const step = moving ? Math.sin(time*(moving === 'run' ? 14 : 9))*.2 : 0;
+  line(c, [x-.18,y-.45*sneak, x-.2+step,y], .2, '#33405c'); line(c, [x+.18,y-.45*sneak, x+.2-step,y], .2, '#33405c');
+  const ty = y - .85*sneak - bob;
+  oval(c, x, ty, .4, .5*sneak, PAL.coral);
+  if (S.p.tools.some(t => t.id === 'cape')) poly(c, [x-.38,ty-.35, x-side*.75,ty+.5, x+.05*side,ty+.35, x+.38,ty-.35], PAL.leaf);
+  const hy = ty - .72*sneak;
+  disc(c, x, hy, .38, PAL.skin); c.beginPath(); c.arc(x, hy-.04, .4, Math.PI, TAU); c.fillStyle = '#4a2e22'; c.fill();
+  disc(c, x + side*.08, hy+.04, .05, PAL.ink); disc(c, x + side*.24, hy+.04, .05, PAL.ink);
+  // big expressive hands and whatever is held
+  const sw = p.swing > 0 ? Math.sin((p.swing/.25)*Math.PI)*.55 : 0;
+  const hx = x + side*(.52 + sw), hhy = ty + .1 - sw*.3;
+  disc(c, x - side*.45, ty+.15, .15, PAL.skin);
+  const t = Core.inHand(S);
+  if (t) {
+    const tip = [hx + side*(.35+sw), hhy - 1 + sw];
+    line(c, [hx - side*.12, hhy+.35, tip[0], tip[1]], .12, PAL.wood2);
+    if (t.id === 'spear') poly(c, [tip[0]-.14,tip[1], tip[0]+side*.15,tip[1]-.5, tip[0]+.16,tip[1]+.08], '#4c4a52');
+    else if (t.id === 'axe' || t.id === 'pickaxe') line(c, [tip[0]-.3,tip[1]+.05, tip[0]+.3,tip[1]-.05], .24, PAL.rock2);
+    else if (t.id === 'knife' || t.id === 'machete') line(c, [tip[0],tip[1]+.1, tip[0]+side*.25,tip[1]-.45], .18, '#c7ccd1');
+    else if (t.id === 'torch') { disc(c, tip[0], tip[1]-.15, .26, PAL.coral); disc(c, tip[0], tip[1]-.2, .14, PAL.honey); }
+  }
+  disc(c, hx, hhy, .17, PAL.skin);
+}
+function beastArt(c, b, time) {
+  const x = b.x, y = b.y, side = Math.cos(b.ang || 0) >= 0 ? 1 : -1;
+  if (b.type === 'shadow') {
+    for (let i = 0; i < 6; i++) oval(c, x + Math.sin(time*2+i*1.7)*.6, y - .9 + Math.cos(time*1.6+i)*.4, 1.1 - i*.1, .8 - i*.07, 'rgba(8,8,18,.55)');
+  } else {
+    const k = b.type === 'juvenile' ? .65 : 1;
+    oval(c, x, y+.05, 1.3*k, .3*k, 'rgba(0,0,0,.3)');
+    for (let i = -1; i <= 1; i++) for (const d of [-1,1]) {
+      const st = Math.sin(time*10 + i*2 + d)*.2;
+      line(c, [x+i*.55*k, y-.75*k, x+i*.75*k + d*.45*k, y-1.05*k + st, x+i*.85*k + d*.8*k, y + st*.4], .13*k, '#2b2438');
+    }
+    for (let i = 0; i < 4; i++) oval(c, x - side*(i*.45-.3)*k, y - (.85 - i*.06)*k, (.55 - i*.07)*k, (.46 - i*.06)*k, b.flash > 0 ? '#f6e4ff' : i%2 ? '#3a2d52' : '#2c2540');
+    for (let i = 0; i < 3; i++) disc(c, x - side*(i*.45-.1)*k, y - (1.2 - i*.07)*k, .1*k, PAL.spore);
+    oval(c, x + side*.95*k, y - .85*k, .48*k, .3*k, '#231d33', side*.2);
+  }
+  const ex = x + side*(b.type === 'shadow' ? .3 : 1.05), ey = y - (b.type === 'juvenile' ? .62 : .95);
+  for (const dx of [0, side*.28]) { disc(c, ex+dx, ey, .09, PAL.alien); disc(c, ex+dx, ey, .2, 'rgba(56,225,198,.25)'); }
+}
+function signsArt(c, S, time) {
+  if (!S.flags.signs) return;
+  const [tr, sp, ca] = Core.SIGNS;
+  for (let i = 0; i < 6; i++) {
+    const x = tr.x + i*1.1 - 3, y = tr.y + (i%2)*.8 - i*.35;
+    c.beginPath(); for (let a = 0; a < 6; a++) c.lineTo(x + Math.cos(a*TAU/6)*.42, y + Math.sin(a*TAU/6)*.32);
+    c.closePath(); c.strokeStyle = 'rgba(56,225,198,.75)'; c.lineWidth = .09; c.stroke(); disc(c, x, y, .1, '#24413a');
+  }
+  const pulse = 1 + Math.sin(time*2.4)*.18;
+  disc(c, sp.x, sp.y-.5, 1.3*pulse, 'rgba(138,79,209,.22)'); disc(c, sp.x, sp.y-.5, .55*pulse, PAL.spore); disc(c, sp.x-.15, sp.y-.7, .15, PAL.alien);
+  oval(c, ca.x, ca.y-.35, .38, .48, '#8c9a8a'); c.fillStyle = '#5c6a5c'; c.fillRect(ca.x-.14, ca.y-.98, .28, .2);
+  line(c, [ca.x-.2,ca.y-.4, ca.x+.2,ca.y-.3], .07, '#f4efe0');
+}
+
+function darkness(S) {
+  const t = S.t;
+  let a = t < 120 ? .36*(1 - t/120) : t < 660 ? 0 : t < 840 ? .5*(t-660)/180 : t < 900 ? .5 + .38*(t-840)/60 : t < 1140 ? .88 : .88 - .52*(t-1140)/60;
+  if (S.weather === 'storm') a = Math.max(a, .62); else if (S.weather === 'rain') a = Math.max(a, .18); else if (S.weather === 'cloudy') a = Math.max(a, .08);
+  return a;
+}
+function draw(canvas, S, time, ghost) {
+  const c = canvas.getContext('2d'), dpr = canvas.width / canvas.clientWidth || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight, cam = camera(S, w, h);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = PAL.deep; c.fillRect(0, 0, w, h);
+  c.save(); c.scale(cam.k, cam.k); c.translate(-cam.cx, -cam.cy);
+  ground(c, S, time); sea(c, S, time); signsArt(c, S, time);
+  if (S.shelter) shelterFloor(c, S.shelter);
+  const list = [], s = S.shelter;
+  const seen = (x, y) => x > cam.cx - 4 && x < cam.cx + cam.vw + 4 && y > cam.cy - 3 && y < cam.cy + cam.vh + 6;
+  for (const n of S.nodes) if (seen(n.x, n.y) && (n.y < 76 || Core.reefOpen(S))) list.push([n.y, () => nodeArt(c, n, S, time)]);
+  for (const f of S.fires) list.push([f.y, () => fireArt(c, f, time)]);
+  if (s) { list.push([s.y - 1.6, () => shelterBack(c, s)]); list.push([s.y + 1.65, () => shelterFront(c, s, Core.inside(S))]); }
+  if (S.bag) list.push([S.bag.y, () => { oval(c, S.bag.x, S.bag.y-.35, .55, .45, '#b06a3c'); line(c, [S.bag.x-.3,S.bag.y-.6, S.bag.x,S.bag.y-1, S.bag.x+.3,S.bag.y-.6], .12, PAL.wood2); }]);
+  list.push([S.p.y, () => playerArt(c, S, time)]);
+  for (const b of S.beasts) list.push([b.y, () => beastArt(c, b, time)]);
+  list.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+  if (ghost) {
+    const ok = Core.placeCheck(S, S.p.x, S.p.y) === 'ok';
+    c.fillStyle = ok ? 'rgba(255,246,224,.28)' : 'rgba(210,60,50,.35)'; c.fillRect(S.p.x-2, S.p.y-1.5, 4, 3);
+    c.setLineDash([.3,.2]); c.strokeStyle = ok ? '#fff6e0' : '#ff7a62'; c.lineWidth = .12; c.strokeRect(S.p.x-2, S.p.y-1.5, 4, 3); c.setLineDash([]);
+  }
+  // progress ring for the held action
+  if (S.act && S.act.T.sec > .7) {
+    c.beginPath(); c.arc(S.p.x, S.p.y - 3, .55, -Math.PI/2, -Math.PI/2 + TAU*Math.min(1, S.act.t / S.act.T.sec));
+    c.strokeStyle = PAL.honey; c.lineWidth = .24; c.stroke();
+  }
+  c.restore();
+
+  // night, light sources, weather
+  const a = darkness(S), toX = x => (x - cam.cx)*cam.k, toY = y => (y - cam.cy)*cam.k;
+  if (S.t > 660 && S.t < 900 && S.weather !== 'storm') { c.fillStyle = `rgba(232,117,90,${.2*Math.sin(Math.PI*(S.t-660)/240)})`; c.fillRect(0,0,w,h); }
+  if (a > .01) {
+    if (!dark) { dark = document.createElement('canvas'); dctx = dark.getContext('2d'); }
+    const dw = Math.ceil(w/2), dh = Math.ceil(h/2);
+    if (dark.width !== dw || dark.height !== dh) { dark.width = dw; dark.height = dh; }
+    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0,0,dw,dh);
+    dctx.fillStyle = `rgba(14,20,44,${a})`; dctx.fillRect(0,0,dw,dh);
+    dctx.globalCompositeOperation = 'destination-out';
+    const light = (x, y, r, strength = 1) => {
+      const px = toX(x)/2, py = toY(y)/2, pr = r*cam.k/2, g = dctx.createRadialGradient(px,py,pr*.15, px,py,pr);
+      g.addColorStop(0, `rgba(0,0,0,${strength})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(px-pr, py-pr, pr*2, pr*2);
+    };
+    const torch = Core.inHand(S)?.id === 'torch';
+    light(S.p.x, S.p.y - 1, torch ? 14 : 7.5, torch ? 1 : .8);
+    for (const f of S.fires) if (f.lit) light(f.x, f.y - .5, 10 + Math.sin(time*9)*.3);
+    if (S.flags.signs) light(Core.SIGNS[1].x, Core.SIGNS[1].y - .5, 3.5, .7);
+    c.drawImage(dark, 0, 0, w, h);
+    c.save(); c.scale(cam.k, cam.k); c.translate(-cam.cx, -cam.cy);
+    for (const b of S.beasts) { const side = Math.cos(b.ang||0) >= 0 ? 1 : -1; for (const dx of [0, side*.28]) disc(c, b.x + side*(b.type === 'shadow' ? .3 : 1.05) + dx, b.y - (b.type === 'juvenile' ? .62 : .95), .08, PAL.alien); }
+    c.restore();
+  }
+  if (S.weather === 'rain' || S.weather === 'storm') {
+    const storm = S.weather === 'storm', n = storm ? 260 : 120;
+    c.strokeStyle = 'rgba(200,225,240,.42)'; c.lineWidth = 1; c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const sp = 500 + hash(i)*350, x = (hash(i+11)*(w+200) - time*(storm ? 240 : 40)) % (w+200), y = (hash(i+77)*h + time*sp) % h;
+      const X = x < -20 ? x + w + 200 : x; c.moveTo(X, y); c.lineTo(X - (storm ? 8 : 2), y + (storm ? 18 : 12));
+    }
+    c.stroke();
+    if (storm && (time % 7.3) < .16) { c.fillStyle = 'rgba(235,240,255,.45)'; c.fillRect(0,0,w,h); }
+  }
+  if (S.weather === 'fog') { c.fillStyle = 'rgba(214,222,214,.34)'; c.fillRect(0,0,w,h); }
+  const p = S.p;
+  const low = Math.min(p.hp, p.food, p.water, p.energy, p.heat);
+  if (low < 40) {
+    const g = c.createRadialGradient(w/2, h/2, Math.min(w,h)*.35, w/2, h/2, Math.max(w,h)*.7);
+    g.addColorStop(0, 'rgba(150,40,30,0)'); g.addColorStop(1, `rgba(150,40,30,${(40-low)/40*.55})`); c.fillStyle = g; c.fillRect(0,0,w,h);
+  }
+  if (p.blackout > 0) { c.fillStyle = 'rgba(0,0,0,.92)'; c.fillRect(0,0,w,h); }
+}
+return {draw};
+})();
+
+/* Screens, HUD, panels, input, sound and saving. */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const SAVE_KEY = 'esf.save.v1';
+let lang = store.get('esf.lang') || (navigator.language || 'tr').slice(0, 2);
+if (!LANGS.includes(lang)) lang = 'tr';
+
+/* ---------- localization: keys only, switch at any moment ---------- */
+function t(key, args) {
+  const row = STR[key];
+  if (!row) return key;
+  return row[LANGS.indexOf(lang)].replace(/\{(\w+)\}/g, (m, k) => {
+    const v = args && args[k];
+    return v === undefined ? m : STR[v] ? t(v) : v;
+  });
+}
+const num = (v, d = 0) => v.toLocaleString(lang, {minimumFractionDigits: d, maximumFractionDigits: d});
+
+let S = null, screen = 'title', panel = null, placing = false, checkpoint = null, introPage = 0, showHelp = false, confirmNew = false;
+let saved = null, toasts = [], soundOn = true, bannerUntil = 0, lastPanel = '', saveClock = 0;
+const preview = Core.newGame(1204); preview.t = 745; preview.p.x = 62; preview.p.y = 61;
+
+/* ---------- saving: browser first, account database when the page has one ---------- */
+const parse = s => { try { const o = JSON.parse(s); return o && o.game ? o : null; } catch (e) { return null; } };
+saved = parse(store.get(SAVE_KEY));
+let remote = null, writing = false, lastRemote = 0, pending = null;
+function pushRemote(force) {
+  if (!remote || !pending || writing || (!force && Date.now() - lastRemote < 60000)) return;
+  const data = pending; pending = null; writing = true; lastRemote = Date.now();
+  remote.set(data).catch(() => {}).finally(() => { writing = false; });
+}
+function save(force) {
+  if (!S) return;
+  saved = {at: Date.now(), game: Core.serialize(S), dawn: checkpoint};
+  store.set(SAVE_KEY, JSON.stringify(saved));
+  pending = saved; pushRemote(force);
+}
+(async () => {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    const id = db && user ? await user.id() : null;
+    if (!id) return;
+    const ref = db.doc('data/users/' + id + '/save');
+    const snap = await ref.get();
+    const d = snap.exists ? snap.data() : null;
+    if (d && d.game && (!saved || d.at > saved.at) && !S) { saved = {at: d.at, game: d.game, dawn: d.dawn || null}; if (screen === 'title') showScreen('title'); }
+    remote = ref;
+  } catch (e) {}
+})();
+
+/* ---------- sound (starts after the first tap) ---------- */
+let ac = null, windGain, windFilter, nextClick = 0;
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    windFilter = ac.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 400;
+    windGain = ac.createGain(); windGain.gain.value = 0;
+    src.connect(windFilter).connect(windGain).connect(ac.destination); src.start();
+  } catch (e) { ac = null; }
+}
+function tone(freq, dur, vol, type = 'sine', pan = 0, slide = 1) {
+  if (!ac || !soundOn) return;
+  const o = ac.createOscillator(), g = ac.createGain(), now = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(freq, now); o.frequency.exponentialRampToValueAtTime(freq * slide, now + dur);
+  g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+  let out = o.connect(g);
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; out = out.connect(p); }
+  out.connect(ac.destination); o.start(); o.stop(now + dur);
+}
+const FX = {pick:[520,.09,.07,'triangle'], build:[180,.18,.1,'square'], drink:[300,.2,.08,'sine',0,1.8], swing:[220,.1,.05,'sawtooth',0,.5],
+  hit:[110,.16,.14,'square',0,.4], hurt:[90,.35,.18,'sawtooth',0,.6], hum:[58,5,.16,'sawtooth',-.6,1.08]};
+function ambience(now) {
+  if (!ac || !windGain) return;
+  const live = screen === 'game' && soundOn && S;
+  const wx = live ? S.weather : 'clear';
+  const surf = live ? Math.max(0, 1 - Math.abs(Core.shoreY(S) - S.p.y) / 18) * (.025 + .02 * Math.sin(now / 900)) : 0;
+  const vol = !live ? 0 : wx === 'storm' ? .22 : wx === 'rain' ? .1 : .008 + surf;
+  windGain.gain.setTargetAtTime(vol, ac.currentTime, .6);
+  windFilter.frequency.setTargetAtTime(wx === 'storm' ? 1100 : wx === 'rain' ? 2400 : 450, ac.currentTime, .8);
+  if (live && now > nextClick) {
+    const b = S.beasts.find(b => Core.dist(b, S.p) < 26);
+    if (b) {
+      const pan = Math.max(-1, Math.min(1, (b.x - S.p.x) / 12)), v = .12 * (1 - Core.dist(b, S.p) / 28);
+      for (let i = 0; i < 4; i++) setTimeout(() => tone(b.type === 'shadow' ? 70 : 900 - i * 90, b.type === 'shadow' ? .4 : .04, v, 'square', pan), i * 85);
+    }
+    nextClick = now + 1400 + Math.random() * 1500;
+  }
+}
+
+/* ---------- input ---------- */
+const keys = new Set();
+const stick = {x: 0, y: 0, id: null};
+const pad = {act: false, crouch: false, run: false, attack: false};
+function readInput() {
+  const k = c => keys.has(c);
+  let x = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0);
+  let y = (k('KeyS') || k('ArrowDown') ? 1 : 0) - (k('KeyW') || k('ArrowUp') ? 1 : 0);
+  if (!x && !y) { x = stick.x; y = stick.y; }
+  return {x, y, run: k('ShiftLeft') || k('ShiftRight') || pad.run, crouch: k('KeyX') || pad.crouch,
+    act: !placing && (k('KeyE') || k('Space') || pad.act)};
+}
+const releaseAll = () => { keys.clear(); stick.x = stick.y = 0; stick.id = null; pad.act = pad.attack = false; $('knob').style.transform = ''; };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = e.code;
+  if (screen === 'pause' && (c === 'Escape' || c === 'KeyP')) { e.preventDefault(); return showScreen('game'); }
+  if (screen !== 'game') return;
+  if (/^(Space|Arrow|Enter)/.test(c)) e.preventDefault();
+  if (!e.repeat) {
+    if (c === 'Escape') { if (placing) setPlacing(false); else if (panel) openPanel(null); else showScreen('pause'); }
+    else if (c === 'KeyP') showScreen('pause');
+    else if (placing && (c === 'KeyE' || c === 'Enter')) return confirmPlace();
+    else if (c === 'KeyI') togglePanel('bag');
+    else if (c === 'KeyC') togglePanel('craft');
+    else if (c === 'KeyB') togglePanel('shelter');
+    else if (c === 'KeyJ') togglePanel('journal');
+    else if (c === 'KeyR') Core.setRest(S, !S.p.rest);
+    else if (c === 'KeyG') Core.consume(S, 'flask');
+  }
+  keys.add(c);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', releaseAll);
+
+const touchOn = () => { document.body.classList.add('touch'); $('touch').hidden = false; };
+if (matchMedia('(pointer: coarse)').matches) touchOn();
+addEventListener('touchstart', touchOn, {once: true, passive: true});
+function moveStick(e) {
+  const r = $('stick').getBoundingClientRect();
+  let x = (e.clientX - r.left - r.width / 2) / 42, y = (e.clientY - r.top - r.height / 2) / 42;
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+  stick.x = x; stick.y = y; $('knob').style.transform = `translate(${x * 36}px,${y * 36}px)`;
+}
+$('stick').addEventListener('pointerdown', e => { stick.id = e.pointerId; $('stick').setPointerCapture(e.pointerId); moveStick(e); });
+$('stick').addEventListener('pointermove', e => { if (e.pointerId === stick.id) moveStick(e); });
+for (const n of ['pointerup', 'pointercancel']) $('stick').addEventListener(n, () => { stick.x = stick.y = 0; stick.id = null; $('knob').style.transform = ''; });
+function drawPads() {
+  $('pads').innerHTML = [['act', 'ui.act'], ['attack', 'ui.attack'], ['rest', S && S.p.rest ? 'ui.wake' : 'ui.rest'], ['crouch', 'ui.crouch'], ['run', 'ui.run']]
+    .map(([id, k]) => `<button data-pad="${id}" class="${id === 'act' ? 'main' : pad[id] && (id === 'run' || id === 'crouch') ? 'on' : ''}">${t(k)}</button>`).join('');
+}
+$('pads').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b || screen !== 'game') return;
+  e.preventDefault(); audio();
+  const id = b.dataset.pad;
+  if (id === 'act') { if (placing) confirmPlace(); else { pad.act = true; b.setPointerCapture(e.pointerId); } }
+  else if (id === 'attack') { pad.attack = true; b.setPointerCapture(e.pointerId); }
+  else if (id === 'rest') { Core.setRest(S, !S.p.rest); drawPads(); }
+  else { pad[id] = !pad[id]; if (pad[id]) pad[id === 'run' ? 'crouch' : 'run'] = false; drawPads(); }
+});
+for (const n of ['pointerup', 'pointercancel']) $('pads').addEventListener(n, e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pad === 'act') pad.act = false; if (b.dataset.pad === 'attack') pad.attack = false;
+});
+$('game').addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- panels ---------- */
+const TABS = [['bag', 'ui.bag'], ['craft', 'ui.craft'], ['shelter', 'ui.shelter'], ['journal', 'ui.journal']];
+const btn = (act, label, extra = '', arg = '') => `<button data-do="${act}" data-arg="${arg}" ${extra}>${label}</button>`;
+function togglePanel(id) { openPanel(panel === id ? null : id); }
+function openPanel(id) { panel = id; if (id) setPlacing(false); $('panel').hidden = !id; lastPanel = ''; renderPanel(); drawMenuBar(); }
+function drawMenuBar() {
+  $('menuBar').innerHTML = TABS.map(([id, k]) => btn('panel', t(k), panel === id ? 'class="on"' : '', id)).join('') + btn('pause', t('ui.menu'));
+}
+function panelHTML() {
+  const p = S.p;
+  if (panel === 'bag') {
+    let h = `<div class="need">${t('ui.weight', {a: num(Core.weight(S), 1), b: Core.CAP})}</div>`;
+    h += `<div class="row"><div><strong>${t('item.flask_' + p.flask)}</strong></div>${p.flask !== 'empty' ? `<div class="acts">${btn('eat', t('ui.drink'), '', 'flask')}</div>` : ''}</div>`;
+    for (const [id, n] of Object.entries(p.inv)) {
+      const use = id === 'coconut' || id === 'berry' ? 'ui.eat' : id === 'bandage' ? 'ui.use' : null;
+      h += `<div class="row"><div><strong>${t('item.' + id)} × ${n}</strong><p>${t('desc.' + id)} ${num(Core.ITEM_KG[id] * n, 1)} kg</p></div><div class="acts">${use ? btn('eat', t(use), '', id) : ''}${btn('drop', t('ui.drop'), '', id)}</div></div>`;
+    }
+    p.tools.forEach((tool, i) => {
+      const T = Core.TOOL[tool.id], pct = Math.max(1, Math.round(tool.dur / T.dur * 100));
+      h += `<div class="row"><div><strong>${t('item.' + tool.id)}</strong><p>${t('desc.' + tool.id)} ${t('sh.hp', {n: pct})}</p></div><div class="acts">${T.dmg ? btn('equip', t(p.hand === i ? 'ui.equipped' : 'ui.equip'), p.hand === i ? 'class="on"' : '', i) : ''}${btn('droptool', t('ui.drop'), '', i)}</div></div>`;
+    });
+    for (const id of ['vest', 'tag', 'notebook']) h += `<div class="row"><div><strong>${t('item.' + id)}</strong><p>${t('desc.' + id)}</p></div></div>`;
+    return h;
+  }
+  if (panel === 'craft') {
+    let h = `<div class="need">${t('ui.stand')}</div>`;
+    S.queue.forEach((q, i) => {
+      const block = Core.recipeBlock(S, q.id);
+      h += `<div class="row q"><div><strong>${t('ui.queue')}: ${t('item.' + q.id)}</strong>${block ? `<p>${t(block)}</p>` : ''}<i><b data-q="${i}"></b></i></div><div class="acts">${btn('cancel', t('ui.cancel'), '', i)}</div></div>`;
+    });
+    for (const [id, R] of Object.entries(Core.RECIPES)) {
+      const need = Object.entries(R.in).map(([k, n]) => `<span class="${Core.count(S, k) >= n ? '' : 'no'}">${t('item.' + k)} ${Core.count(S, k)}/${n}</span>`).join('');
+      const block = Core.recipeBlock(S, id);
+      h += `<div class="row"><div><strong>${t('item.' + id)}</strong> <small>${R.sec} s</small><p>${t('desc.' + id)}</p><div class="need">${need}</div>${block ? `<p>${t(block)}</p>` : ''}</div><div class="acts">${btn('craft', t('ui.make'), Core.canCraft(S, id) ? '' : 'disabled', id)}</div></div>`;
+    }
+    return h;
+  }
+  if (panel === 'shelter') {
+    const s = S.shelter;
+    if (!s) return `<p>${t('sh.none')}</p>${btn('choose', t('sh.choose'), 'class="main"')}`;
+    const i = Core.shelterInfo(s), state = Core.shelterState(s), rem = Core.remaining(s);
+    const check = (ok, text) => `<div class="check ${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${text}</div>`;
+    let h = `<p><span class="badge ${state}">${t('sh.' + state)}</span></p>`
+      + check(i.height >= 2, t('sh.height')) + check(i.slope < 15, t('sh.slope')) + check(i.posts >= 6, t('sh.posts'))
+      + check(i.roof >= 1, t('sh.roof', {n: i.roof * 100})) + check(i.walls >= 3, t('sh.walls', {n: i.walls})) + check(i.bed, t('sh.bed'));
+    const rows = ['log', 'branch', 'rope', 'leaf', 'stone'].filter(k => (rem[k] || 0) + (s.store[k] || 0) > 0);
+    if (rows.length) h += `<h3>${t('sh.need')}</h3><table>${rows.map(k => `<tr><td>${t('item.' + k)}</td><td>${s.store[k] || 0} / ${rem[k] || 0}</td></tr>`).join('')}</table>`;
+    h += `<h3>${t('ui.shelter')}</h3><table>${Core.PARTS.map(P => `<tr><td>${t('part.' + P.id)}</td><td>${s.parts[P.id] > 0 ? '✓ ' + t('sh.hp', {n: Math.ceil(s.parts[P.id] / P.hp * 100)}) : '○'}</td></tr>`).join('')}</table>`;
+    if (!Core.built(s, 'posts')) h += `<p>${btn('remove', t('sh.move'))}</p>`;
+    return h;
+  }
+  let h = S.journal.slice().reverse().map(j => `<div class="entry"><small>${t('ui.day', {n: j.day})}</small>${t(j.k)}</div>`).join('');
+  if (S.flags.sawTracker) h += `<h3>${t('j.bestiary')}</h3><div class="entry"><strong>${t('bestiary.tracker.name')}</strong><br>${t('bestiary.tracker.desc')}<br><em>${t('bestiary.tracker.weak')}</em></div>`;
+  return h;
+}
+function renderPanel() {
+  if (!panel || !S) return;
+  const tabs = TABS.map(([id, k]) => btn('panel', t(k), panel === id ? 'class="on"' : '', id)).join('') + btn('close', '✕', `class="x" aria-label="${t('ui.close')}"`);
+  const body = panelHTML(), sig = tabs + body;
+  if (sig !== lastPanel) {
+    const top = $('pbody').scrollTop; lastPanel = sig; $('tabs').innerHTML = tabs; $('pbody').innerHTML = body; $('pbody').scrollTop = top;
+  }
+  document.querySelectorAll('[data-q]').forEach(el => { const q = S.queue[+el.dataset.q]; if (q) el.style.width = Math.min(100, q.t / Core.RECIPES[q.id].sec * 100) + '%'; });
+}
+function setPlacing(on) { placing = on; $('placing').hidden = !on; $('placing').dataset.sig = ''; }
+function confirmPlace() { if (Core.placeShelter(S)) { setPlacing(false); openPanel('shelter'); } }
+
+/* ---------- screens ---------- */
+const langButtons = () => `<div class="langs">${LANGS.map(l => btn('lang', l.toUpperCase(), `class="${l === lang ? 'on' : ''}" lang="${l}"`, l)).join('')}</div>`;
+const helpList = () => `<ul>${[1, 2, 3, 4, 5, 6].map(i => `<li>${t('help.' + i)}</li>`).join('')}</ul>`;
+function showScreen(name) {
+  if (screen === 'game' && name !== 'game') { releaseAll(); if (name === 'pause') save(true); }
+  screen = name;
+  $('screen').hidden = name === 'game';
+  $('hud').hidden = !S || name === 'title' || name === 'intro';
+  const c = $('card');
+  if (name === 'title') {
+    const old = saved && Core.load(saved.game);
+    c.innerHTML = `<h1 lang="en">Echoes of the Sucant Fleet</h1><p>${t('ui.sub')}</p>${langButtons()}<div class="stack">`
+      + (old ? btn('continue', `${t('ui.continue')} · ${t('ui.day', {n: old.day})}`, 'class="main"') : '')
+      + (confirmNew ? `<p>${t('ui.newWarn')}</p>${btn('new', t('ui.yes'), 'class="main"')}${btn('keep', t('ui.cancel'))}`
+        : btn(old ? 'askNew' : 'new', t('ui.new'), old ? '' : 'class="main"'))
+      + btn('help', t('ui.help')) + `</div>${showHelp ? helpList() : ''}<p class="fine">${t('ui.build')}</p>`;
+  } else if (name === 'intro') {
+    c.innerHTML = `<p class="story">${t('pro.' + (introPage + 1))}</p><div class="stack">${btn('next', t(introPage < 2 ? 'ui.next' : 'ui.start'), 'class="main"')}</div>${langButtons()}`;
+  } else if (name === 'pause') {
+    c.innerHTML = `<h2>${t('ui.paused')}</h2>${langButtons()}<div class="stack">${btn('resume', t('ui.resume'), 'class="main"')}${btn('sound', t(soundOn ? 'ui.soundOn' : 'ui.soundOff'))}${btn('help', t('ui.help'))}${btn('title', t('ui.menu'))}</div>${showHelp ? helpList() : ''}`;
+  } else if (name === 'death') {
+    const d = S.dead, dawn = checkpoint && Core.load(checkpoint);
+    c.innerHTML = `<h2>${t('death.title')}</h2><p class="story">${t('death.' + d.cause)}</p>${d.rule && S.day === 2 && S.t >= Core.STORM_START ? `<p>${t('death.rule')}</p>` : ''}<div class="stack">`
+      + (!d.rule ? btn('wake', t('death.wake'), 'class="main"') : dawn ? btn('dawn', t('death.dawn', {n: dawn.day}), 'class="main"') : '')
+      + btn('new', t('ui.new')) + '</div>';
+  }
+  if (name === 'game') { drawMenuBar(); drawPads(); }
+}
+function setLang(l) {
+  lang = l; store.set('esf.lang', l); document.documentElement.lang = l;
+  showScreen(screen); if (S) { drawMenuBar(); drawPads(); lastPanel = ''; renderPanel(); $('placing').dataset.sig = ''; hud(); drawToasts(); }
+}
+function begin(game, dawn) {
+  S = game; checkpoint = dawn; toasts = []; drawToasts(); panel = null; $('panel').hidden = true; setPlacing(false); pad.run = pad.crouch = false;
+  if (S.dead) { showScreen('game'); showScreen('death'); } else showScreen('game');
+  hud();
+}
+const ACTIONS = {
+  lang: setLang,
+  new() { confirmNew = false; introPage = 0; S = null; showScreen('intro'); },
+  askNew() { confirmNew = true; showScreen('title'); },
+  keep() { confirmNew = false; showScreen('title'); },
+  next() { if (++introPage < 3) return showScreen('intro'); const g = Core.newGame(); begin(g, Core.serialize(g)); banner(); save(true); },
+  continue() { const g = Core.load(saved.game); if (g) begin(g, saved.dawn); },
+  help() { showHelp = !showHelp; showScreen(screen); },
+  resume() { showScreen('game'); },
+  sound() { soundOn = !soundOn; showScreen('pause'); },
+  title() { save(true); S = null; showHelp = false; showScreen('title'); },
+  dawn() { const g = Core.load(checkpoint); if (g) { begin(g, checkpoint); banner(); save(true); } },
+  wake() { Core.respawn(S); showScreen('game'); save(true); },
+  pause() { showScreen('pause'); },
+  panel: togglePanel,
+  close() { openPanel(null); },
+  craft(id) { Core.craft(S, id); },
+  cancel(i) { Core.cancelCraft(S, +i); },
+  eat(id) { Core.consume(S, id); },
+  drop(id) { if (Core.count(S, id)) { S.p.inv[id]--; if (!S.p.inv[id]) delete S.p.inv[id]; } },
+  equip(i) { S.p.hand = S.p.hand === +i ? -1 : +i; },
+  droptool(i) { const held = Core.inHand(S), gone = S.p.tools.splice(+i, 1)[0]; S.p.hand = held && held !== gone ? S.p.tools.indexOf(held) : -1; },
+  choose() { openPanel(null); setPlacing(true); },
+  confirm: confirmPlace,
+  stopPlace() { setPlacing(false); },
+  remove() { Core.removeSite(S); }
+};
+$('game').addEventListener('click', e => {
+  const b = e.target.closest('button[data-do]'); if (!b || b.disabled) return;
+  audio(); b.blur();
+  ACTIONS[b.dataset.do](b.dataset.arg);
+  if (S && screen === 'game') { lastPanel = ''; renderPanel(); hud(); }
+});
+
+/* ---------- HUD ---------- */
+const BARS = [['hp', '#e8755a'], ['food', '#f2b84b'], ['water', '#5fb0c0'], ['energy', '#b9a6e0'], ['heat', '#ef944d'], ['stress', '#c9576a'], ['stamina', '#8cc27f']];
+function goal() {
+  const p = S.p, tool = id => p.tools.some(x => x.id === id), state = Core.shelterState(S.shelter);
+  if (S.weather === 'storm') return 'g.inStorm';
+  if (p.water < 40) return 'g.water';
+  if (p.food < 35) return 'g.food';
+  if (p.energy < 25 || (S.day === 1 && Core.phase(S.t) === 'night' && p.energy < 65)) return 'g.sleep';
+  if (state !== 'valid') {
+    if (!tool('axe')) return tool('knife') ? 'g.axe' : 'g.knife';
+    return S.shelter ? 'g.build' : 'g.site';
+  }
+  if (S.day <= 2) return S.fires.some(f => f.lit && Core.inside(S, f)) ? 'g.storm' : 'g.fire';
+  return 'g.live';
+}
+function hud() {
+  if (!S) return;
+  const h = Core.clockHour(S.t), mm = Math.floor((h % 1) * 60), p = S.p;
+  $('clock').textContent = `${t('ui.day', {n: S.day})} · ${String(Math.floor(h)).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('sky').textContent = `${t('phase.' + Core.phase(S.t))} · ${t('wx.' + S.weather)} · ${Math.round(Core.airTemp(S.t, S.weather))} °C`;
+  $('bars').innerHTML = BARS.map(([k, col]) => {
+    const v = p[k], low = k === 'stress' ? v > 70 : v < (k === 'stamina' ? 15 : 40);
+    return `<div class="bar${low ? ' low' : ''}"><span>${t('v.' + k)}<em>${Math.ceil(v)}</em></span><i><b style="width:${v}%;--c:${col}"></b></i></div>`;
+  }).join('');
+  const w = Core.weight(S), flags = [p.bleeding && t('v.bleeding'), p.poison > 0 && t('v.poison')].filter(Boolean);
+  $('load').textContent = [t('ui.weight', {a: num(w, 1), b: Core.CAP}), ...flags].join(' · ');
+  $('load').className = w > Core.CAP || flags.length ? 'over' : '';
+  $('goalLabel').textContent = t('g.label'); $('goalText').textContent = t(goal());
+  const q = S.queue[0];
+  $('work').hidden = !q;
+  if (q) {
+    const block = Core.recipeBlock(S, q.id);
+    $('workText').textContent = `${t('item.' + q.id)} (${S.queue.length})${block ? ' · ' + t(block) : p.moving || p.rest ? ' · ' + t('ui.stand') : ''}`;
+    $('workBar').style.width = Math.min(100, q.t / Core.RECIPES[q.id].sec * 100) + '%';
+  }
+  const T = !placing && !panel && !p.rest ? Core.target(S) : null;
+  $('prompt').hidden = !T;
+  if (T) {
+    const key = T.kind === 'none' || document.body.classList.contains('touch') ? '' : '<kbd>E</kbd>';
+    const html = key + t(T.key, T.a) + (T.kind !== 'none' && T.sec > 1.5 ? ` (${t('p.hold')})` : '');
+    if ($('prompt').dataset.sig !== html) { $('prompt').dataset.sig = html; $('prompt').innerHTML = html; }
+  }
+  if (placing) {
+    const why = Core.placeCheck(S, p.x, p.y), sig = why + lang;
+    if ($('placing').dataset.sig !== sig) {
+      $('placing').dataset.sig = sig;
+      $('placing').innerHTML = `<strong>${t('place.' + why)}</strong>${btn('confirm', t('sh.confirm'), why === 'ok' ? 'class="main"' : 'disabled')}${btn('stopPlace', t('ui.cancel'))}`;
+    }
+  }
+  const restKey = (p.rest ? 'wake' : 'rest') + lang;
+  if ($('pads').dataset.sig !== restKey) { $('pads').dataset.sig = restKey; drawPads(); }
+}
+function drawToasts() { $('toasts').innerHTML = toasts.map(m => `<div class="toast">${t(m.k, m.a)}</div>`).join(''); }
+function banner() { $('banner').textContent = t('ui.day', {n: S.day}); $('banner').hidden = false; bannerUntil = performance.now() + 2600; }
+
+/* ---------- main loop ---------- */
+function events(now) {
+  let changed = false;
+  while (S.msgs.length) {
+    const m = S.msgs.shift();
+    if (!toasts.some(x => x.k === m.k && JSON.stringify(x.a) === JSON.stringify(m.a))) { toasts.push({...m, until: now + 6500}); changed = true; }
+  }
+  const keep = toasts.filter(m => m.until > now).slice(innerWidth < 640 ? -2 : -3);
+  if (changed || keep.length !== toasts.length) { toasts = keep; drawToasts(); }
+  for (const f of S.fx.splice(0)) if (FX[f]) tone(...FX[f]);
+  if (S.flags.newDay) { S.flags.newDay = false; checkpoint = Core.serialize(S); banner(); save(true); }
+}
+let last = performance.now(), hudClock = 0;
+function tick(dt, now) {
+  if (screen !== 'game' || !S) return;
+  const input = readInput();
+  Core.step(S, dt * Core.timeScale(S), input);
+  if (keys.has('KeyF') || pad.attack) Core.attack(S);
+  events(now);
+  saveClock += dt; if (saveClock > 15) { saveClock = 0; save(false); }
+  hudClock += dt; if (hudClock > .12) { hudClock = 0; hud(); renderPanel(); }
+  if (S.dead) { save(true); openPanel(null); showScreen('death'); }
+}
+function frame(now) {
+  const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
+  tick(dt, now);
+  if (now > bannerUntil) $('banner').hidden = true;
+  const cv = $('view'), dpr = Math.min(2, devicePixelRatio || 1);
+  const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  if (w && h) Render.draw(cv, S || preview, now / 1000, placing);
+  ambience(now);
+  requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') showScreen('pause'); else if (document.hidden && S) save(true); });
+addEventListener('pagehide', () => { if (S) save(true); });
+document.documentElement.lang = lang;
+showScreen('title');
+requestAnimationFrame(frame);
+/* Read-only hook used by the automated tests. */
+window.Echo = {get state() { return S; }, get screen() { return screen; }, setLang};
+})();
+
+</script>
+
+</body></html>
